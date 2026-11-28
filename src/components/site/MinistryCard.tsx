@@ -2,6 +2,7 @@ import Image from "next/image";
 import type { Ministry } from "@/generated/prisma/client";
 import { Button } from "@/components/site/Button";
 import { MinistryIcon } from "@/components/site/MinistryIcon";
+import { ministryCover } from "@/lib/ministry-covers";
 
 export function MinistryCard({ ministry }: { ministry: Ministry }) {
   const whatsappUrl = ministry.whatsapp
@@ -9,18 +10,20 @@ export function MinistryCard({ ministry }: { ministry: Ministry }) {
         `Olá! Quero fazer parte do ministério ${ministry.name}.`
       )}`
     : null;
+  const cover = ministryCover(ministry);
 
   return (
     <article id={ministry.slug} className="flex flex-col gap-3 overflow-hidden rounded-3xl border border-line bg-card">
-      {ministry.coverPath ? (
+      {cover ? (
         <div className="relative h-45 w-full bg-sand">
           <Image
-            src={ministry.coverPath}
-            alt=""
+            src={cover.src}
+            alt={cover.alt}
             fill
             sizes="(min-width: 768px) 33vw, 100vw"
             quality={90}
             className="object-cover"
+            style={{ objectPosition: cover.position }}
           />
         </div>
       ) : null}
@@ -29,7 +32,7 @@ export function MinistryCard({ ministry }: { ministry: Ministry }) {
           <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent">
             <MinistryIcon ministry={ministry} size={22} />
           </span>
-          <h3 className="text-xl font-extrabold">{ministry.name}</h3>
+          <h3 className="min-w-0 text-xl font-extrabold break-words hyphens-auto">{ministry.name}</h3>
         </div>
         {ministry.description ? <p className="text-[15px] leading-[1.55] text-soft">{ministry.description}</p> : null}
         {ministry.schedule ? <p className="label-caps text-soft">{ministry.schedule}</p> : null}

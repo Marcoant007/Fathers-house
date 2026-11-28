@@ -45,3 +45,8 @@ next-env.d.ts
 
 .vercel
 .env*
+
+.xlsx*
+.xls*
+.csv*
+/escala
