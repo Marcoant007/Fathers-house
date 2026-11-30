@@ -138,6 +138,21 @@ export function MinistryDialog({
               className={fieldInputClass() + " h-auto py-3"}
             />
           </FormField>
+          <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-2xl border-2 border-line p-4 has-[:checked]:border-ink">
+            <input
+              type="checkbox"
+              name="rosterPriority"
+              defaultChecked={ministry?.rosterPriority ?? false}
+              className="mt-0.5 size-5 shrink-0 accent-ink"
+            />
+            <span className="flex flex-col gap-0.5">
+              <span className="text-[15px] font-extrabold">Prioridade na escala</span>
+              <span className="text-sm text-soft">
+                Esse ministério monta a escala primeiro. Quem for escalado nele num dia não pode ser escalado em outro
+                ministério no mesmo dia (ex.: Recepção &amp; Staff).
+              </span>
+            </span>
+          </label>
           <FormField label="Ordem" htmlFor="sortOrder">
             <input
               id="sortOrder"

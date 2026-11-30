@@ -48,11 +48,12 @@ export async function getTeamAvailability(periodId: string, ministryId: string) 
  * Quem chama já conferiu o acesso ao ministério.
  */
 export async function getRosterPlan(periodId: string, ministryId: string) {
-  const [ministry, assignments, skips, publication] = await Promise.all([
+  const [ministry, assignments, skips, publication, priorityMinistries] = await Promise.all([
     prisma.ministry.findUniqueOrThrow({
       where: { id: ministryId },
       select: {
         rosterPerService: true,
+        rosterPriority: true,
         functions: {
           select: { id: true, name: true, perService: true },
           orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
@@ -72,7 +73,8 @@ export async function getRosterPlan(periodId: string, ministryId: string) {
         functionId: true,
         functionLabel: true,
         function: { select: { name: true } },
-        ministry: { select: { name: true } },
+        ministry: { select: { name: true, rosterPriority: true } },
+        slot: { select: { startsAt: true } },
       },
       orderBy: { createdAt: "asc" },
     }),
@@ -81,9 +83,19 @@ export async function getRosterPlan(periodId: string, ministryId: string) {
       where: { periodId_ministryId: { periodId, ministryId } },
       select: { publishedAt: true, publishedBy: { select: { name: true } } },
     }),
+    // Ministérios que montam antes deste (prioridade na escala) e se já publicaram.
+    prisma.ministry.findMany({
+      where: { rosterPriority: true, id: { not: ministryId } },
+      select: { name: true, rosterPublications: { where: { periodId }, select: { publishedAt: true } } },
+      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+    }),
   ]);
   return {
     perService: ministry.rosterPerService,
+    /** Este ministério tem prioridade (monta primeiro). */
+    priority: ministry.rosterPriority,
+    /** Outros ministérios com prioridade: montam antes deste. */
+    priorityAhead: priorityMinistries.map((m) => ({ name: m.name, published: m.rosterPublications.length > 0 })),
     functions: ministry.functions,
     here: assignments.filter((a) => a.ministryId === ministryId),
     elsewhere: assignments.filter((a) => a.ministryId !== ministryId),

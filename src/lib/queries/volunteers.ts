@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
 import { isEditor, type Actor } from "@/lib/auth-and-audit";
+import { birthdayLabel, birthdayWhen, nextBirthday } from "@/lib/volunteer-details";
 
 /**
  * Ministérios cujas equipes a pessoa pode ver: Admin e Mídia veem todos os que
@@ -81,3 +82,62 @@ export async function getMinistryFunctions(ministryId: string) {
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
   });
 }
+
+/**
+ * Quem faz aniversário nos próximos `days` dias, nas equipes que a pessoa pode
+ * ver (Admin/Mídia: todas; líder: as que lidera), ou só em `ministryId`. Só equipe ativa, só quem
+ * informou dia e mês. Ordem: mais perto primeiro.
+ */
+export async function getUpcomingBirthdays(
+  actor: Actor,
+  { ministryId, days = 30, now = new Date() }: { ministryId?: string; days?: number; now?: Date } = {}
+) {
+  const ledIds = actor.roles.flatMap((r) => (r.role === "LIDER" && r.ministryId ? [r.ministryId] : []));
+  const visible = isEditor(actor) ? null : ledIds;
+  // Um ministério só (painel do ministério), desde que a pessoa possa ver.
+  const only = ministryId && (!visible || visible.includes(ministryId)) ? [ministryId] : visible;
+  const ministryWhere = only ? { ministryId: { in: only } } : {};
+
+  const people = await prisma.volunteer.findMany({
+    where: {
+      active: true,
+      birthDay: { not: null },
+      birthMonth: { not: null },
+      memberships: { some: { status: "ACTIVE", ...ministryWhere } },
+    },
+    select: {
+      id: true,
+      name: true,
+      phone: true,
+      birthDay: true,
+      birthMonth: true,
+      birthYear: true,
+      memberships: {
+        where: { status: "ACTIVE", ...ministryWhere },
+        select: { ministry: { select: { name: true, sortOrder: true } } },
+      },
+    },
+  });
+
+  return people
+    .map((p) => {
+      const birth = { day: p.birthDay!, month: p.birthMonth!, year: p.birthYear };
+      const next = nextBirthday(birth, now);
+      return {
+        id: p.id,
+        name: p.name,
+        phone: p.phone,
+        ...next,
+        when: birthdayWhen(birth, next.daysUntil, now),
+        date: birthdayLabel(birth.day, birth.month),
+        ministries: p.memberships
+          .map((m) => m.ministry)
+          .sort((a, b) => a.sortOrder - b.sortOrder)
+          .map((m) => m.name),
+      };
+    })
+    .filter((p) => p.daysUntil <= days)
+    .sort((a, b) => a.daysUntil - b.daysUntil || a.name.localeCompare(b.name, "pt-BR"));
+}
+
+export type UpcomingBirthday = Awaited<ReturnType<typeof getUpcomingBirthdays>>[number];

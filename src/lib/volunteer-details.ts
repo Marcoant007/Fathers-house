@@ -72,3 +72,35 @@ export function birthdayStatus(
   if (month !== m) return null;
   return day === d ? "today" : "month";
 }
+
+const isLeap = (y: number) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+
+/**
+ * Quantos dias faltam pro próximo aniversário (0 = hoje, horário de Brasília) e
+ * quantos anos a pessoa faz, se o ano é conhecido. Quem nasceu em 29/02 comemora
+ * em 28/02 nos anos que não são bissextos.
+ */
+export function nextBirthday(birth: Birth, now: Date = new Date()): { daysUntil: number; turning: number | null } {
+  const [y, m, d] = toSaoPauloInput(now).slice(0, 10).split("-").map(Number);
+  const today = Date.UTC(y, m - 1, d);
+  const dateIn = (year: number) =>
+    Date.UTC(year, birth.month - 1, birth.month === 2 && birth.day === 29 && !isLeap(year) ? 28 : birth.day);
+  const year = dateIn(y) >= today ? y : y + 1;
+  return {
+    daysUntil: Math.round((dateIn(year) - today) / 86_400_000),
+    turning: birth.year ? year - birth.year : null,
+  };
+}
+
+const WEEKDAYS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+
+/** "Hoje", "Amanhã", "sábado" (dentro da semana) ou "12/03". */
+export function birthdayWhen(birth: Birth, daysUntil: number, now: Date = new Date()): string {
+  if (daysUntil === 0) return "Hoje";
+  if (daysUntil === 1) return "Amanhã";
+  if (daysUntil < 7) {
+    const [y, m, d] = toSaoPauloInput(now).slice(0, 10).split("-").map(Number);
+    return WEEKDAYS[new Date(Date.UTC(y, m - 1, d + daysUntil)).getUTCDay()];
+  }
+  return birthdayLabel(birth.day, birth.month);
+}

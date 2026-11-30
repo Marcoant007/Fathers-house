@@ -6,6 +6,7 @@ import { getActor, canManageMinistry, audit, type Actor } from "@/lib/auth-and-a
 import { prisma } from "@/lib/prisma";
 import { describeSlot, monthLabel } from "@/lib/roster-period";
 import { suggestRoster, type Answer, type PlanPerson } from "@/lib/roster-plan";
+import { blockKey, blockedMessage, dayKey, priorityBlocks } from "@/lib/roster-priority";
 import type { Prisma } from "@/generated/prisma/client";
 
 // Montar a escala do mês (Escala dos Ministérios, parte 3). Por enquanto é uma
@@ -42,6 +43,46 @@ function revalidate() {
 const idSchema = z.string().uuid();
 
 const labelSchema = z.string().trim().max(40, "A função pode ter até 40 letras.");
+
+/**
+ * Quem (de `volunteerIds`) já está escalado num ministério com prioridade
+ * (ex.: Recepção & Staff) no mesmo dia do culto → nome desse ministério.
+ */
+async function priorityConflicts(
+  tx: Prisma.TransactionClient,
+  periodId: string,
+  ministryId: string,
+  startsAt: Date,
+  volunteerIds: string[]
+): Promise<Map<string, string>> {
+  if (volunteerIds.length === 0) return new Map();
+  const rows = await tx.rosterAssignment.findMany({
+    where: {
+      volunteerId: { in: volunteerIds },
+      ministryId: { not: ministryId },
+      ministry: { rosterPriority: true },
+      slot: { periodId },
+    },
+    select: { volunteerId: true, ministryId: true, ministry: { select: { name: true } }, slot: { select: { startsAt: true } } },
+  });
+  const blocks = priorityBlocks(
+    rows.map((r) => ({
+      volunteerId: r.volunteerId,
+      ministryId: r.ministryId,
+      ministryName: r.ministry.name,
+      priority: true,
+      startsAt: r.slot.startsAt,
+    })),
+    ministryId
+  );
+  const day = dayKey(startsAt);
+  return new Map(
+    volunteerIds.flatMap((id) => {
+      const name = blocks.get(blockKey(day, id));
+      return name ? [[id, name] as const] : [];
+    })
+  );
+}
 
 /**
  * Função digitada na hora. Se bate com uma função cadastrada do ministério
@@ -91,6 +132,8 @@ export async function assignToSlot(input: {
       select: { id: true },
     });
     if (exists) return { error: "Essa pessoa já está nesse culto." };
+    const blocked = (await priorityConflicts(tx, slot.period.id, ministryId, slot.startsAt, [volunteerId])).get(volunteerId);
+    if (blocked) return { error: blockedMessage(membership.volunteer.name, blocked) };
 
     const fn = await resolveFunction(tx, ministryId, functionLabel);
     await tx.rosterAssignment.create({
@@ -112,7 +155,7 @@ export async function assignManyToSlot(input: {
   slotId: string;
   ministryId: string;
   people: { volunteerId: string; functionLabel: string }[];
-}): Promise<{ error?: string; added?: number }> {
+}): Promise<{ error?: string; added?: number; blocked?: string[] }> {
   const parsed = z
     .object({
       slotId: idSchema,
@@ -143,8 +186,12 @@ export async function assignManyToSlot(input: {
 
     const inTeam = new Set(team.map((m) => m.volunteerId));
     const taken = new Set(already.map((a) => a.volunteerId));
-    const data = people
-      .filter((p) => inTeam.has(p.volunteerId) && !taken.has(p.volunteerId))
+    const wanted = people.filter((p) => inTeam.has(p.volunteerId) && !taken.has(p.volunteerId));
+    // Quem já está num ministério com prioridade nesse dia fica de fora (e a tela avisa).
+    const conflicts = await priorityConflicts(tx, slot.period.id, ministryId, slot.startsAt, wanted.map((p) => p.volunteerId));
+    const blocked = [...new Set(conflicts.values())];
+    const data = wanted
+      .filter((p) => !conflicts.has(p.volunteerId))
       .map((p) => {
         const label = p.functionLabel;
         const match = label ? fns.find((f) => f.name.localeCompare(label, "pt-BR", { sensitivity: "base" }) === 0) : undefined;
@@ -156,12 +203,12 @@ export async function assignManyToSlot(input: {
           functionLabel: match || !label ? null : label,
         };
       });
-    if (data.length === 0) return { added: 0 };
+    if (data.length === 0) return { added: 0, blocked };
 
     await tx.rosterAssignment.createMany({ data, skipDuplicates: true });
     await auditPlan(tx, actor, slot.period, `${ministry.name}: escalou ${data.length} pessoa(s) de uma vez em ${slotText(slot.startsAt)}`);
     revalidate();
-    return { added: data.length };
+    return { added: data.length, blocked };
   });
 }
 
@@ -206,6 +253,10 @@ export async function swapAssignment(input: {
       return { error: "Essa pessoa não está na equipe." };
     }
     if (exists) return { error: "Essa pessoa já está nesse dia." };
+    const blocked = (
+      await priorityConflicts(tx, old.slot.period.id, old.ministryId, old.slot.startsAt, [volunteerId])
+    ).get(volunteerId);
+    if (blocked) return { error: blockedMessage(membership.volunteer.name, blocked) };
 
     const fn = await resolveFunction(tx, old.ministryId, functionLabel);
     await tx.rosterAssignment.delete({ where: { id: assignmentId } });
@@ -411,13 +462,24 @@ export async function suggestRosterAction(input: z.input<typeof suggestSchema>):
   const volunteerIds = people.map((p) => p.volunteerId);
   const all = await prisma.rosterAssignment.findMany({
     where: { slot: { periodId }, volunteerId: { in: volunteerIds } },
-    select: { slotId: true, ministryId: true, volunteerId: true, functionId: true },
+    select: {
+      slotId: true,
+      ministryId: true,
+      volunteerId: true,
+      functionId: true,
+      ministry: { select: { rosterPriority: true } },
+      slot: { select: { startsAt: true } },
+    },
   });
   const futureSet = new Set(futureSlotIds);
   const existing = all.filter(
     (a) => a.ministryId === ministryId && !(mode === "redo" && futureSet.has(a.slotId))
   );
   const elsewhere = all.filter((a) => a.ministryId !== ministryId);
+  // Dia em que a pessoa já está num ministério com prioridade (ex.: Recepção & Staff): fica de fora.
+  const blockedDays = elsewhere
+    .filter((a) => a.ministry.rosterPriority)
+    .map((a) => ({ volunteerId: a.volunteerId, dateKey: dayKey(a.slot.startsAt) }));
 
   const plan = suggestRoster({
     slots: servedSlots,
@@ -425,6 +487,7 @@ export async function suggestRosterAction(input: z.input<typeof suggestSchema>):
     needs: needList,
     existing,
     elsewhere,
+    blockedDays,
     maxPerWeekday,
     now,
   });

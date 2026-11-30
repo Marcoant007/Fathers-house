@@ -8,6 +8,7 @@
 //   contando também o que a pessoa já tem em outros ministérios;
 // - a mesma pessoa não pega dois cultos no mesmo dia neste ministério (manhã e noite);
 // - não escala quem já está em outro ministério no mesmo culto;
+// - nem quem já está num ministério com prioridade (ex.: Recepção & Staff) no mesmo dia;
 // - entre os que sobram, vai quem serviu menos vezes no mês (divide igual).
 import { describeSlot } from "@/lib/roster-period";
 
@@ -35,6 +36,8 @@ export type SuggestInput = {
   existing: PlanAssignment[];
   /** Onde a pessoa já serve em outros ministérios (mesmo mês). */
   elsewhere: { slotId: string; volunteerId: string }[];
+  /** Dias ("2026-12-07") em que a pessoa já está num ministério com prioridade. */
+  blockedDays?: { volunteerId: string; dateKey: string }[];
   maxPerWeekday: number;
   now?: Date;
 };
@@ -70,6 +73,7 @@ export function suggestRoster(input: SuggestInput): SuggestResult {
   for (const a of input.elsewhere) countIn(a.volunteerId, a.slotId);
 
   const busyElsewhere = new Set(input.elsewhere.map((a) => `${a.slotId}:${a.volunteerId}`));
+  const blockedDay = new Set((input.blockedDays ?? []).map((b) => `${b.volunteerId}:${b.dateKey}`));
   // volunteerId:dateKey já ocupado neste ministério
   const dayHere = new Set<string>();
   const inSlot = new Map<string, PlanAssignment[]>();
@@ -106,6 +110,7 @@ export function suggestRoster(input: SuggestInput): SuggestResult {
           if (here.some((a) => a.volunteerId === id)) return false;
           if (busyElsewhere.has(`${slot.id}:${id}`)) return false;
           if (dayHere.has(`${id}:${slot.dateKey}`)) return false;
+          if (blockedDay.has(`${id}:${slot.dateKey}`)) return false;
           const newDay = !days.get(id)?.has(slot.dateKey);
           return !newDay || weekdayDays(id, slot.weekday) < input.maxPerWeekday;
         })

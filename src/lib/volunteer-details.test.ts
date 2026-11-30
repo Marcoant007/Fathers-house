@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageOn, birthFromDate, birthdayStatus, convertedYearFrom, parseMaritalStatus } from "./volunteer-details";
+import { ageOn, birthFromDate, birthdayStatus, birthdayWhen, nextBirthday, convertedYearFrom, parseMaritalStatus } from "./volunteer-details";
 
 describe("parseMaritalStatus", () => {
   it("entende as opções da planilha", () => {
@@ -46,5 +46,35 @@ describe("aniversário", () => {
     expect(ageOn({ day: 27, month: 11, year: 1990 }, now)).toBe(35);
     expect(ageOn({ day: 26, month: 11, year: 1990 }, now)).toBe(36);
     expect(ageOn({ day: 1, month: 1, year: null }, now)).toBe(null);
+  });
+});
+
+describe("nextBirthday", () => {
+  // 29/11/2026, 10h em Brasília
+  const now = new Date("2026-11-29T13:00:00Z");
+  it("hoje é 0 dias e conta a idade que faz", () => {
+    expect(nextBirthday({ day: 29, month: 11, year: 1990 }, now)).toEqual({ daysUntil: 0, turning: 36 });
+  });
+  it("aniversário que já passou vai pro ano que vem (virada de ano)", () => {
+    expect(nextBirthday({ day: 3, month: 1, year: null }, now)).toEqual({ daysUntil: 35, turning: null });
+    expect(nextBirthday({ day: 28, month: 11, year: 2000 }, now).turning).toBe(27);
+  });
+  it("29/02 cai em 28/02 em ano que não é bissexto", () => {
+    expect(nextBirthday({ day: 29, month: 2, year: null }, now).daysUntil).toBe(91);
+  });
+  it("usa o dia de Brasília, não o UTC", () => {
+    // 30/11 01h UTC ainda é 29/11 em Brasília
+    expect(nextBirthday({ day: 29, month: 11, year: null }, new Date("2026-11-30T01:00:00Z")).daysUntil).toBe(0);
+  });
+});
+
+describe("birthdayWhen", () => {
+  const now = new Date("2026-11-29T13:00:00Z"); // domingo
+  const b = { day: 1, month: 12, year: null };
+  it("hoje, amanhã, dia da semana e data", () => {
+    expect(birthdayWhen(b, 0, now)).toBe("Hoje");
+    expect(birthdayWhen(b, 1, now)).toBe("Amanhã");
+    expect(birthdayWhen(b, 2, now)).toBe("terça");
+    expect(birthdayWhen({ day: 25, month: 12, year: null }, 26, now)).toBe("25/12");
   });
 });

@@ -29,6 +29,7 @@ function readForm(formData: FormData) {
     coverPath: String(formData.get("coverPath") ?? ""),
     icon: String(formData.get("icon") ?? ""),
     sortOrder: String(formData.get("sortOrder") ?? "0"),
+    rosterPriority: formData.get("rosterPriority") === "on",
   };
 }
 
@@ -53,6 +54,7 @@ export async function createMinistry(_prev: MinistryActionState, formData: FormD
         coverPath: data.coverPath || null,
         icon: data.icon || null,
         sortOrder: data.sortOrder,
+        rosterPriority: data.rosterPriority,
       },
     });
     await audit(tx, actor, { action: "CREATE", entityType: "MINISTRY", entityId: created.id, entityLabel: created.name });
@@ -89,6 +91,7 @@ export async function updateMinistry(
         coverPath: data.coverPath || null,
         icon: data.icon || null,
         sortOrder: data.sortOrder,
+        rosterPriority: data.rosterPriority,
       },
     });
     await audit(tx, actor, {

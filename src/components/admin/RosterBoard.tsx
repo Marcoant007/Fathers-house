@@ -80,6 +80,7 @@ export function RosterBoard({
   assignments,
   needs,
   elsewhere,
+  blocked,
   functionNames,
 }: {
   ministry: { id: string; name: string };
@@ -89,6 +90,8 @@ export function RosterBoard({
   needs: BoardNeed[];
   /** `${slotId}:${volunteerId}` → nome do outro ministério */
   elsewhere: Record<string, string>;
+  /** `${slotId}:${volunteerId}` → ministério com prioridade em que a pessoa já está nesse dia */
+  blocked: Record<string, string>;
   functionNames: string[];
 }) {
   const bySlot = new Map<string, BoardAssignment[]>();
@@ -168,7 +171,10 @@ export function RosterBoard({
   const here = bySlot.get(slot.id) ?? [];
   const taken = new Set(here.map((a) => a.volunteerId));
   const answerOf = (p: BoardPerson): "yes" | "no" | "unknown" => p.answers[slot.id] ?? "unknown";
-  const free = people.filter((p) => !taken.has(p.volunteerId));
+  // Quem já está num ministério com prioridade nesse dia não pode ser escalado aqui.
+  const blockedBy = (p: BoardPerson) => blocked[`${slot.id}:${p.volunteerId}`];
+  const blockedPeople = people.filter((p) => !taken.has(p.volunteerId) && blockedBy(p));
+  const free = people.filter((p) => !taken.has(p.volunteerId) && !blockedBy(p));
   const groups = {
     yes: free.filter((p) => answerOf(p) === "yes"),
     unknown: free.filter((p) => answerOf(p) === "unknown"),
@@ -327,6 +333,7 @@ export function RosterBoard({
                     times={daysOf(p.volunteerId).length}
                     streak={streakOf(p.volunteerId, slot.id)}
                     other={elsewhere[`${slot.id}:${p.volunteerId}`]}
+                    blockedBy={blockedBy(p)}
                     listId={listId}
                     swapping={activeSwap?.assignmentId === a.id}
                     onSwap={() =>
@@ -388,6 +395,31 @@ export function RosterBoard({
                   listId={listId}
                   swapFor={activeSwap}
                 />
+              </details>
+            ) : null}
+
+            {blockedPeople.length > 0 ? (
+              <details className="border-t border-line pt-3">
+                <summary className="flex min-h-11 cursor-pointer items-center text-xs font-extrabold text-danger uppercase">
+                  Já escalados em outro ministério com prioridade nesse dia ({blockedPeople.length})
+                </summary>
+                <ul className="flex flex-col gap-2">
+                  {blockedPeople.map((p) => (
+                    <li
+                      key={p.volunteerId}
+                      className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-dashed border-soft/50 px-4 py-2 opacity-80"
+                    >
+                      <Ban size={16} strokeWidth={2} aria-hidden="true" className="shrink-0 text-danger" />
+                      <span className="flex min-w-40 flex-1 flex-col">
+                        <span className="font-extrabold">{p.name}</span>
+                        <span className="text-xs font-bold text-danger">
+                          Já está escalado(a) em {blockedBy(p)} nesse dia. {blockedBy(p)} tem prioridade, então não dá
+                          pra escalar aqui.
+                        </span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
               </details>
             ) : null}
 
@@ -479,6 +511,7 @@ function AssignedRow({
   times,
   streak,
   other,
+  blockedBy,
   listId,
   swapping,
   onSwap,
@@ -489,6 +522,7 @@ function AssignedRow({
   times: number;
   streak: Streak | null;
   other?: string;
+  blockedBy?: string;
   listId: string;
   swapping: boolean;
   onSwap: () => void;
@@ -501,7 +535,7 @@ function AssignedRow({
     <form
       className={cn(
         "flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-accent/10 py-2 pr-3 pl-4",
-        streakRow(streak),
+        blockedBy ? "border-2 border-danger" : streakRow(streak),
         swapping && "ring-2 ring-ink ring-offset-2"
       )}
       onSubmit={(e) => {
@@ -525,6 +559,12 @@ function AssignedRow({
         {other ? (
           <span className="inline-flex items-center gap-1 text-xs font-bold text-danger">
             <AlertTriangle size={12} strokeWidth={2} aria-hidden="true" /> Também em {other} nesse horário
+          </span>
+        ) : null}
+        {blockedBy ? (
+          <span className="inline-flex items-center gap-1 text-xs font-extrabold text-danger">
+            <AlertTriangle size={12} strokeWidth={2.5} aria-hidden="true" /> {blockedBy} escalou essa pessoa nesse dia e
+            tem prioridade: troque por outra
           </span>
         ) : null}
       </span>
@@ -659,6 +699,8 @@ function BulkAssignButton({ slotId, ministryId, people }: { slotId: string; mini
               }),
             (r) => {
               toast.success(`${plural(r.added ?? 0, "pessoa escalada", "pessoas escaladas")}. Ajuste as funções se precisar.`);
+              if (r.blocked?.length)
+                toast.warning(`Algumas ficaram de fora: já estão em ${r.blocked.join(", ")} nesse dia, que tem prioridade.`);
               setConfirming(false);
             }
           )

@@ -1,6 +1,7 @@
-import { AlertTriangle, CheckCircle2, Eye, Users } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Eye, Star, Users } from "lucide-react";
 import { cn } from "cn";
 import { describeSlot, monthLabel } from "@/lib/roster-period";
+import { blockKey, dayKey, priorityBlocks } from "@/lib/roster-priority";
 import type { getRosterPlan } from "@/lib/queries/roster";
 import {
   ClearRosterButton,
@@ -35,6 +36,10 @@ const publishedFormatter = new Intl.DateTimeFormat("pt-BR", {
 
 // Componente de servidor: roda uma vez por pedido, então ler o relógio aqui é seguro.
 const hasPassed = (d: Date) => d.getTime() <= Date.now();
+
+/** ["A"] → "A"; ["A", "B"] → "A e B" */
+const listNames = (names: string[]) =>
+  names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} e ${names[names.length - 1]}`;
 
 /** "Maria Aparecida da Silva" → "Maria Silva" (cabe melhor na mensagem do grupo). */
 const shortName = (name: string) => {
@@ -100,6 +105,27 @@ export function RosterPlanView({
   }));
 
   const elsewhere = Object.fromEntries(plan.elsewhere.map((a) => [`${a.slotId}:${a.volunteerId}`, a.ministry.name]));
+  // Quem já está num ministério com prioridade (ex.: Recepção & Staff) num dia fica
+  // bloqueado aqui em todos os cultos desse dia: `slotId:volunteerId` → ministério.
+  const dayBlocks = priorityBlocks(
+    plan.elsewhere.map((a) => ({
+      volunteerId: a.volunteerId,
+      ministryId: a.ministryId,
+      ministryName: a.ministry.name,
+      priority: a.ministry.rosterPriority,
+      startsAt: a.slot.startsAt,
+    })),
+    ministry.id
+  );
+  const blocked: Record<string, string> = {};
+  if (dayBlocks.size > 0)
+    for (const s of slots)
+      for (const p of people) {
+        const by = dayBlocks.get(blockKey(dayKey(s.startsAt), p.volunteerId));
+        if (by) blocked[`${s.id}:${p.volunteerId}`] = by;
+      }
+  const waitingFor = plan.priorityAhead.filter((m) => !m.published).map((m) => m.name);
+  const doneAhead = plan.priorityAhead.filter((m) => m.published).map((m) => m.name);
   const functionNames = [
     ...new Set([...plan.functions.map((f) => f.name), ...assignments.map((a) => a.label).filter(Boolean)]),
   ];
@@ -213,6 +239,31 @@ export function RosterPlanView({
         </div>
       </div>
 
+      {plan.priority ? (
+        <p className="flex items-start gap-2 rounded-2xl bg-accent/15 px-4 py-3 text-sm">
+          <Star size={16} strokeWidth={2.25} aria-hidden="true" className="mt-0.5 shrink-0" />
+          <span>
+            <b>{ministry.name} tem prioridade na escala: monte primeiro.</b> Quem você escalar aqui num dia fica
+            bloqueado nos outros ministérios no mesmo dia.
+          </span>
+        </p>
+      ) : waitingFor.length > 0 ? (
+        <p role="status" className="flex items-start gap-2 rounded-2xl border-2 border-warning bg-card px-4 py-3 text-sm">
+          <AlertTriangle size={16} strokeWidth={2.25} aria-hidden="true" className="mt-0.5 shrink-0 text-warning" />
+          <span>
+            <b>Espere {listNames(waitingFor)} publicar a escala antes.</b> {listNames(waitingFor)} tem prioridade: quem
+            for escalado lá num dia não pode servir aqui no mesmo dia, e pode sair daqui.
+          </span>
+        </p>
+      ) : doneAhead.length > 0 ? (
+        <p className="flex items-start gap-2 rounded-2xl bg-sand px-4 py-3 text-sm">
+          <CheckCircle2 size={16} strokeWidth={2.25} aria-hidden="true" className="mt-0.5 shrink-0" />
+          <span>
+            {listNames(doneAhead)} já publicou a escala. Quem está escalado lá aparece bloqueado nos mesmos dias.
+          </span>
+        </p>
+      ) : null}
+
       <RosterBoard
         ministry={ministry}
         slots={boardSlots}
@@ -220,6 +271,7 @@ export function RosterPlanView({
         assignments={assignments}
         needs={needs}
         elsewhere={elsewhere}
+        blocked={blocked}
         functionNames={functionNames}
       />
 

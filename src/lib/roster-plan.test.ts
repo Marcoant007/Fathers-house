@@ -96,4 +96,18 @@ describe("suggestRoster", () => {
     // Sobram só s3 (já tem gente) e s4.
     expect(add).toEqual([{ slotId: slots[4].id, volunteerId: "b", functionId: null }]);
   });
+
+  it("não põe quem já está num ministério com prioridade no mesmo dia (manhã ou noite)", () => {
+    // s1 e s2 são o domingo 06/12 (manhã e noite)
+    const sunday = describeSlot(slots[1].startsAt).dateKey;
+    const { add } = suggestRoster({
+      ...base,
+      slots: [slots[1], slots[2]],
+      people: [person("rec"), person("livre")],
+      blockedDays: [{ volunteerId: "rec", dateKey: sunday }],
+      maxPerWeekday: 5,
+      needs: [{ functionId: null, count: 2 }],
+    });
+    expect(add.some((a) => a.volunteerId === "rec")).toBe(false);
+  });
 });

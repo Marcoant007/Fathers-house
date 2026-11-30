@@ -216,6 +216,9 @@ model Ministry {
   hasRoster        Boolean @default(false) @map("has_roster") // tem equipe de voluntários / escala
   // Quantas pessoas por culto quando o ministério não tem funções (sugestão de escala).
   rosterPerService Int     @default(0) @map("roster_per_service") // meta opcional por culto (0 = sem meta)
+  // Prioridade na escala: monta primeiro; quem está escalado aqui num dia não
+  // pode ser escalado em outro ministério no mesmo dia (ex.: Recepção & Staff).
+  rosterPriority   Boolean @default(false) @map("roster_priority")
 
   leaders            StaffRole[]
   events             Event[]
