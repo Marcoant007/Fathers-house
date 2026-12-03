@@ -14,6 +14,7 @@ import {
 import {
   countByFilter,
   filterRegistrations,
+  groupNotes,
   formatPhone,
   isRegistrationFilter,
   registrationState,
@@ -80,6 +81,9 @@ export default async function InscritosPage({
   );
   const counts = countByFilter(registrations, search);
   const shown = filterRegistrations(registrations, filter, search);
+  const notes = groupNotes(registrations);
+  // Hoje cada pessoa é uma linha; a coluna "Pessoas" só aparece pras inscrições antigas (2+ numa linha).
+  const showPartySize = registrations.some((r) => r.partySize > 1);
   const filtering = filter !== "todos" || search !== "";
   const basePath = `/backstage/inscricoes/${event.id}`;
   const hrefFor = (f: RegistrationFilter) => {
@@ -257,7 +261,7 @@ export default async function InscritosPage({
               <tr className="border-b border-line text-xs font-extrabold text-soft uppercase">
                 <th className="px-6 py-4">Nome</th>
                 <th className="px-6 py-4">WhatsApp</th>
-                {event.askPartySize ? <th className="px-6 py-4">Pessoas</th> : null}
+                {showPartySize ? <th className="px-6 py-4">Pessoas</th> : null}
                 {event.askFirstTime ? <th className="px-6 py-4">1ª vez</th> : null}
                 <th className="px-6 py-4">Inscrição</th>
                 <th className="px-6 py-4">Ações</th>
@@ -276,10 +280,8 @@ export default async function InscritosPage({
                         </span>
                       ) : null}
                       {cancelled ? <span className="ml-2 text-xs font-extrabold text-danger">cancelada</span> : null}
-                      {r.companions.length > 0 ? (
-                        <span className="mt-1 block text-sm font-normal text-soft">
-                          Vem com: {r.companions.join(", ")}
-                        </span>
+                      {notes.get(r.id) ? (
+                        <span className="mt-1 block text-sm font-normal text-soft">{notes.get(r.id)}</span>
                       ) : null}
                     </td>
                     <td className="px-6 py-4">
@@ -292,7 +294,7 @@ export default async function InscritosPage({
                         {formatPhone(r.phone)}
                       </a>
                     </td>
-                    {event.askPartySize ? <td className="px-6 py-4">{r.partySize}</td> : null}
+                    {showPartySize ? <td className="px-6 py-4">{r.partySize}</td> : null}
                     {event.askFirstTime ? (
                       <td className="px-6 py-4">
                         {r.firstTime ? (

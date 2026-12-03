@@ -6,6 +6,21 @@
   --on-accent: #141414;
   --on-accent-icon: #141414; /* ícone/logo sobre o destaque (src/lib/theme.ts iconOnAccent) */
 
+  /* Estilo de cores do site (Aparência → Estilo de cores). Valores do
+     "Clássico"; o layout raiz troca pelos de src/lib/theme.ts sitePalette(). */
+  --site-bg: #FAFAF7;
+  --site-soft: #F0EEE8;
+  --site-photo: #F0EEE8;
+  --site-soft-2: #DEDBD3;
+  --band: #141414;
+  --band-2: #262626;
+  --band-line: #333330;
+  --eyebrow: currentColor;
+  --eyebrow-bar: var(--accent);
+  --label: #55554F;
+  --tag: #F0EEE8;
+  --tag-ink: #141414;
+
   /* shadcn/ui (painel) apontando para os tokens da marca */
   --background: #F0EEE8;
   --foreground: #141414;
@@ -60,6 +75,18 @@
   --color-tint-red: #FDE2DE;
   --color-tint-red-ink: #9B2C1F;
 
+  /* Estilo de cores do site (só nas páginas públicas) */
+  --color-site-bg: var(--site-bg);
+  --color-site-soft: var(--site-soft);
+  --color-site-photo: var(--site-photo);
+  --color-site-soft-2: var(--site-soft-2);
+  --color-band: var(--band);
+  --color-band-2: var(--band-2);
+  --color-band-line: var(--band-line);
+  --color-label: var(--label);
+  --color-tag: var(--tag);
+  --color-tag-ink: var(--tag-ink);
+
   /* Destaque dinâmico */
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
@@ -102,8 +129,8 @@
 
 @layer components {
   .container-site { @apply mx-auto w-full max-w-[1280px] px-5 xl:px-0; }
-  .eyebrow { @apply flex items-center gap-3 text-[11px] md:text-[13px] font-extrabold uppercase tracking-[3px] md:tracking-[4px]; }
-  .eyebrow::before { content: ""; @apply block h-1 w-6 md:w-8 bg-accent; }
+  .eyebrow { @apply flex items-center gap-3 text-[11px] md:text-[13px] font-extrabold uppercase tracking-[3px] md:tracking-[4px]; color: var(--eyebrow); }
+  .eyebrow::before { content: ""; @apply block h-1 w-6 md:w-8; background: var(--eyebrow-bar); }
   .h-display { @apply text-4xl md:text-[72px] font-black uppercase leading-[1.02] md:leading-none tracking-[-1px]; }
   .h-section { @apply text-[22px] md:text-5xl font-black uppercase leading-[1.1] tracking-[-0.5px]; }
   .label-caps { @apply text-[11px] md:text-xs font-extrabold uppercase tracking-[3px]; }

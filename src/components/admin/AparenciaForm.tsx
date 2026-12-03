@@ -10,7 +10,8 @@ import { ColorPicker } from "@/components/admin/ColorPicker";
 import { ThemePreview } from "@/components/admin/ThemePreview";
 import { ImageDrop } from "@/components/admin/ImageDrop";
 import { DEFAULT_ABOUT_IMAGE, DEFAULT_HERO_IMAGE } from "@/lib/site-config";
-import { DEFAULT_ACCENT } from "@/lib/theme";
+import { DEFAULT_ACCENT, DEFAULT_COLOR_STYLE, isColorStyle, type ColorStyle } from "@/lib/theme";
+import { ColorStylePicker } from "@/components/admin/ColorStylePicker";
 import { updateSiteSettings, type SiteSettingsActionState } from "@/lib/actions/site-settings";
 import { useFormSubmit } from "@/lib/use-form-submit";
 
@@ -23,6 +24,9 @@ export function AparenciaForm({ settings }: { settings: SiteSettings }) {
   const [state, formAction, pending] = useActionState(boundAction, undefined);
   const { formProps, fieldErrors } = useFormSubmit(state, formAction);
   const [color, setColor] = useState(settings.accentColor);
+  const [colorStyle, setColorStyle] = useState<ColorStyle>(
+    isColorStyle(settings.colorStyle) ? settings.colorStyle : DEFAULT_COLOR_STYLE
+  );
   const [heroImage, setHeroImage] = useState<string | null>(settings.heroImagePath);
   const [aboutImage, setAboutImage] = useState<string | null>(settings.aboutImagePath);
 
@@ -39,6 +43,18 @@ export function AparenciaForm({ settings }: { settings: SiteSettings }) {
           <h2 className="text-lg font-extrabold">Cor de destaque</h2>
           <input type="hidden" name="accentColor" value={color} />
           <ColorPicker value={color} onChange={setColor} />
+        </section>
+
+        <section className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-lg font-extrabold">Estilo de cores</h2>
+            <p className="text-sm text-soft">
+              Quanto de cor o site usa nos fundos, faixas e etiquetas. Tudo sai da cor de destaque acima: troque ela e
+              os tons acompanham. Veja na prévia ao lado antes de aplicar.
+            </p>
+          </div>
+          <ColorStylePicker color={color} value={colorStyle} onChange={setColorStyle} />
+          {fieldErrors?.colorStyle ? <p className="text-sm font-bold text-danger">{fieldErrors.colorStyle}</p> : null}
         </section>
 
         <section className="flex flex-col gap-4">
@@ -202,7 +218,7 @@ export function AparenciaForm({ settings }: { settings: SiteSettings }) {
 
       <div className="flex flex-col gap-3">
         <p className="label-caps text-soft">Prévia</p>
-        <ThemePreview color={color} />
+        <ThemePreview color={color} colorStyle={colorStyle} />
       </div>
     </div>
   );

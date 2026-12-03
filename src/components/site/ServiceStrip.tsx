@@ -7,7 +7,7 @@ export function ServiceStrip({ services }: { services: Service[] }) {
   const groups = groupServices(services);
   if (groups.length === 0) return null;
   return (
-    <div className="mx-5 flex flex-col divide-y divide-ink-line rounded-[28px] bg-ink text-paper md:mx-20 md:flex-row md:divide-x md:divide-y-0">
+    <div className="mx-5 flex flex-col divide-y divide-band-line rounded-[28px] bg-band text-paper md:mx-20 md:flex-row md:divide-x md:divide-y-0">
       {groups.map((group) => (
         <div key={group.key} className="flex flex-1 flex-col gap-1.5 px-10 py-9">
           <p className="text-xs font-extrabold tracking-[3px] text-accent uppercase">{WEEKDAY_FULL[group.weekday]}</p>

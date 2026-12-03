@@ -23,17 +23,41 @@ export const registrationSchema = z
   firstTime: z.enum(["sim", "nao", ""]).transform((v) => (v === "" ? null : v === "sim")),
   consent: z.literal("on", { error: "Precisamos da sua autorização pra guardar a inscrição" }),
   source: z.enum(["site", "qr"]).catch("site"),
-  // Quem vem junto: um nome por acompanhante (partySize - 1). Erro vai pro
-  // campo certo: "companion2" = 2ª pessoa (a 1ª é quem está se inscrevendo).
-  companions: z.array(z.string().trim().max(120, "Nome muito longo")).default([]),
+  // Quem vem junto: cada um vira uma inscrição própria (nome + WhatsApp).
+  // Erro vai pro campo certo: "companion2Name" = 2ª pessoa (a 1ª é quem inscreve).
+  companions: z
+    .array(
+      z.object({
+        name: z.string().trim().max(120, "Nome muito longo"),
+        phone: z.string(),
+        firstTime: z.boolean().nullable(),
+      })
+    )
+    .default([]),
   })
   .superRefine((data, ctx) => {
     for (let i = 0; i < data.partySize - 1; i++) {
-      if ((data.companions[i] ?? "").length < 2) {
-        ctx.addIssue({ code: "custom", path: [`companion${i + 2}`], message: "Digite o nome dessa pessoa" });
+      const companion = data.companions[i];
+      const n = i + 2;
+      if ((companion?.name ?? "").length < 2) {
+        ctx.addIssue({ code: "custom", path: [`companion${n}Name`], message: "Digite o nome dessa pessoa" });
+      }
+      if (!normalizePhone(companion?.phone ?? "")) {
+        ctx.addIssue({
+          code: "custom",
+          path: [`companion${n}Phone`],
+          message: "Confira o WhatsApp, com DDD. Sem celular? Use o seu.",
+        });
       }
     }
   })
-  .transform((data) => ({ ...data, companions: data.companions.slice(0, data.partySize - 1) }));
+  .transform((data) => ({
+    ...data,
+    companions: data.companions.slice(0, data.partySize - 1).map((c) => ({
+      name: c.name,
+      phone: normalizePhone(c.phone) as string,
+      firstTime: c.firstTime,
+    })),
+  }));
 
 export type RegistrationInput = z.infer<typeof registrationSchema>;

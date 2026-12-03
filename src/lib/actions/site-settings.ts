@@ -15,6 +15,7 @@ export type SiteSettingsActionState =
 function readForm(formData: FormData) {
   return {
     accentColor: String(formData.get("accentColor") ?? ""),
+    colorStyle: String(formData.get("colorStyle") ?? ""),
     address: String(formData.get("address") ?? ""),
     mapsUrl: String(formData.get("mapsUrl") ?? ""),
     whatsapp: String(formData.get("whatsapp") ?? ""),
@@ -50,6 +51,7 @@ export async function updateSiteSettings(
       where: { id: 1 },
       data: {
         accentColor: data.accentColor,
+        colorStyle: data.colorStyle,
         address: data.address || null,
         mapsUrl: data.mapsUrl || null,
         whatsapp: data.whatsapp || null,

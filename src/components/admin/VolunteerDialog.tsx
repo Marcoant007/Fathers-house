@@ -1,5 +1,6 @@
 "use client";
 
+import { onPhoneInput } from "@/lib/phone-mask";
 import { useActionState, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -139,6 +140,7 @@ function VolunteerForm({
           id="phone"
           name="phone"
           type="tel"
+          onInput={onPhoneInput}
           inputMode="tel"
           placeholder="(27) 99999-0000"
           defaultValue={person?.phoneLabel ?? ""}

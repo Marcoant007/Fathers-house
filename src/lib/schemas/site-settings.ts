@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { HEX_RE } from "@/lib/theme";
+import { COLOR_STYLE_KEYS, HEX_RE } from "@/lib/theme";
 
 const optionalText = (max: number) => z.string().trim().max(max).optional().or(z.literal(""));
 const optionalEmail = z.string().trim().max(120).email("E-mail inválido").optional().or(z.literal(""));
@@ -8,6 +8,7 @@ const optionalUrl = (max: number) =>
 
 export const siteSettingsSchema = z.object({
   accentColor: z.string().trim().regex(HEX_RE, "Cor inválida"),
+  colorStyle: z.enum(COLOR_STYLE_KEYS, "Escolha um estilo de cores"),
   address: optionalText(200),
   mapsUrl: optionalUrl(500),
   whatsapp: optionalText(30),

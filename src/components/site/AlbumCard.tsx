@@ -15,7 +15,7 @@ export function AlbumCard({
 }) {
   return (
     <Link href={`/galeria/${slug}`} className="flex flex-col gap-3">
-      <div className="relative flex aspect-4/3 flex-col items-center justify-center gap-2 overflow-hidden rounded-3xl bg-sand text-soft">
+      <div className="relative flex aspect-4/3 flex-col items-center justify-center gap-2 overflow-hidden rounded-3xl bg-site-photo text-soft">
         {coverPath ? (
           <Image src={coverPath} alt="" fill sizes="(min-width: 768px) 25vw, 50vw" quality={90} className="object-cover" />
         ) : (

@@ -30,7 +30,7 @@ export default async function AgendaPage({
 
   return (
     <>
-      <section className="bg-ink px-5 pt-16 pb-10 text-paper md:px-20 md:pt-18 md:pb-10">
+      <section className="bg-band px-5 [--eyebrow:currentColor] pt-16 pb-10 text-paper md:px-20 md:pt-18 md:pb-10">
         <div className="container-site flex flex-col gap-5 px-0">
           <Eyebrow>Agenda</Eyebrow>
           <h1 className="text-4xl font-black tracking-[-1px] uppercase md:text-[60px]">
@@ -66,11 +66,11 @@ export default async function AgendaPage({
                   href={`/agenda/${event.slug}`}
                   className="group flex h-full flex-col overflow-hidden rounded-3xl border border-line bg-card hover:border-ink"
                 >
-                  <div className="relative flex h-40 items-center justify-center bg-sand text-sm font-bold text-soft">
+                  <div className="relative flex h-40 items-center justify-center bg-site-photo text-sm font-bold text-soft">
                     <EventImage event={event} sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw" />
                   </div>
                   <div className="flex flex-col gap-1.5 p-6">
-                    {event.category ? <p className="label-caps text-soft">{event.category.name}</p> : null}
+                    {event.category ? <p className="label-caps text-label">{event.category.name}</p> : null}
                     <p className="text-lg font-extrabold group-hover:underline">{event.title}</p>
                     <p className="text-sm text-soft">{formatEventMoment(event.startsAt)}</p>
                   </div>

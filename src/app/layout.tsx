@@ -6,7 +6,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { ClerkProvider } from "@clerk/nextjs";
 import { ptBR } from "@clerk/localizations";
 import { prisma } from "@/lib/prisma";
-import { accentVars, DEFAULT_ACCENT } from "@/lib/theme";
+import { accentVars, DEFAULT_ACCENT, DEFAULT_COLOR_STYLE, isColorStyle, sitePalette } from "@/lib/theme";
 import { SITE_NAME, SITE_DESCRIPTION } from "@/lib/site-config";
 import "./globals.css";
 
@@ -23,8 +23,13 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const settings = await prisma.siteSettings.findUnique({ where: { id: 1 }, select: { accentColor: true } });
-  const vars = accentVars(settings?.accentColor ?? DEFAULT_ACCENT) as CSSProperties;
+  const settings = await prisma.siteSettings.findUnique({
+    where: { id: 1 },
+    select: { accentColor: true, colorStyle: true },
+  });
+  const accent = settings?.accentColor ?? DEFAULT_ACCENT;
+  const style = isColorStyle(settings?.colorStyle) ? settings.colorStyle : DEFAULT_COLOR_STYLE;
+  const vars = { ...accentVars(accent), ...sitePalette(accent, style) } as CSSProperties;
 
   return (
     <html lang="pt-BR" className={montserrat.variable} style={vars}>

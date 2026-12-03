@@ -33,7 +33,7 @@ export function Hero({
 
       <div className="relative h-[300px] md:h-[540px]">
         <div className="absolute top-[-24px] right-[-24px] h-40 w-40 rounded-full bg-accent md:top-[-30px] md:right-[-40px] md:h-60 md:w-60" />
-        <div className="absolute inset-0 bottom-10 overflow-hidden rounded-3xl bg-ink-2 md:right-10 md:bottom-10 md:rounded-4xl">
+        <div className="absolute inset-0 bottom-10 overflow-hidden rounded-3xl bg-band-2 md:right-10 md:bottom-10 md:rounded-4xl">
           <Image
             src={imageSrc}
             alt="Culto na Família Alicerce"
@@ -45,7 +45,7 @@ export function Hero({
           />
         </div>
         {nextServiceLabel ? (
-          <div className="absolute bottom-0 left-0 flex w-[240px] flex-col gap-1.5 rounded-3xl bg-ink px-6 py-5 text-paper shadow-[0_20px_40px_rgba(20,20,20,0.2)] md:w-[300px] md:px-7 md:py-6">
+          <div className="absolute bottom-0 left-0 flex w-[240px] flex-col gap-1.5 rounded-3xl bg-band px-6 py-5 text-paper shadow-[0_20px_40px_rgba(20,20,20,0.2)] md:w-[300px] md:px-7 md:py-6">
             <p className="text-xs font-extrabold tracking-[3px] text-accent uppercase">Próximo culto</p>
             <p className="text-xl font-extrabold md:text-[26px]">{nextServiceLabel}</p>
             {address ? <p className="text-sm font-medium text-soft-dark">{address}</p> : null}

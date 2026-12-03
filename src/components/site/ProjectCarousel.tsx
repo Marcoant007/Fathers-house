@@ -37,7 +37,7 @@ export function ProjectCarousel({ projects }: { projects: CarouselProject[] }) {
     <section
       aria-roledescription="carrossel"
       aria-label="Projetos da igreja"
-      className="flex flex-col overflow-hidden rounded-[28px] bg-ink text-paper"
+      className="flex flex-col overflow-hidden rounded-[28px] bg-band text-paper"
     >
       <div
         ref={trackRef}
@@ -54,7 +54,7 @@ export function ProjectCarousel({ projects }: { projects: CarouselProject[] }) {
             aria-hidden={index !== current || undefined}
             className="flex w-full shrink-0 snap-start flex-col"
           >
-            <div className="relative aspect-[16/10] w-full bg-ink-2">
+            <div className="relative aspect-[16/10] w-full bg-band-2">
               <Image
                 src={project.imagePath}
                 alt={project.title}
@@ -90,7 +90,7 @@ export function ProjectCarousel({ projects }: { projects: CarouselProject[] }) {
                 <span
                   className={cn(
                     "block h-1.5 rounded-full transition-all",
-                    index === current ? "w-6 bg-accent" : "w-3 bg-ink-line group-hover:bg-soft-dark"
+                    index === current ? "w-6 bg-accent" : "w-3 bg-band-line group-hover:bg-soft-dark"
                   )}
                 />
               </button>
@@ -105,7 +105,7 @@ export function ProjectCarousel({ projects }: { projects: CarouselProject[] }) {
               type="button"
               onClick={() => goTo(current - 1)}
               aria-label="Projeto anterior"
-              className="flex size-11 items-center justify-center rounded-full border-2 border-ink-line hover:border-paper"
+              className="flex size-11 items-center justify-center rounded-full border-2 border-band-line hover:border-paper"
             >
               <ChevronLeft size={20} strokeWidth={2.5} aria-hidden="true" />
             </button>

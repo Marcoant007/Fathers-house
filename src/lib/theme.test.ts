@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { accentVars, DEFAULT_ACCENT, iconOnAccent, isVeryLight, luminance, onAccent } from "./theme";
+import {
+  accentVars,
+  CLASSIC_PALETTE,
+  COLOR_STYLE_KEYS,
+  contrast,
+  DEFAULT_ACCENT,
+  iconOnAccent,
+  isColorStyle,
+  isVeryLight,
+  luminance,
+  onAccent,
+  sitePalette,
+} from "./theme";
 
 describe("accent theme helpers", () => {
   it("calculates luminance for black and white", () => {
@@ -44,5 +56,41 @@ describe("accent theme helpers", () => {
     expect(iconOnAccent("#7C5CDB")).toBe("#FFFFFF");
     expect(iconOnAccent("#FFC53D")).toBe("#141414");
     expect(iconOnAccent("#FF7A1A")).toBe("#141414");
+  });
+});
+describe("site color styles", () => {
+  const ACCENTS = ["#14B366", "#FFC53D", "#FF7A1A", "#E5484D", "#3B6FE0", "#2FA36B", "#7C5CDB", "#808080", "#000000", "#FFFFFF"];
+
+  it("keeps the classic look untouched", () => {
+    expect(sitePalette("#14B366", "classico")).toEqual(CLASSIC_PALETTE);
+  });
+
+  it("recognizes only the known styles", () => {
+    expect(isColorStyle("tons")).toBe(true);
+    expect(isColorStyle("neon")).toBe(false);
+    expect(isColorStyle(undefined)).toBe(false);
+  });
+
+  it("matches the approved mockup for the church green", () => {
+    expect(sitePalette("#14B366", "destaque")["--band"]).toBe("#0E3A29");
+    expect(sitePalette("#14B366", "tons")["--site-soft"]).toBe("#E0F5EB");
+  });
+
+  it("keeps AA contrast for every accent and style", () => {
+    for (const accent of ACCENTS) {
+      for (const style of COLOR_STYLE_KEYS) {
+        const p = sitePalette(accent, style);
+        // faixas escuras: texto branco e o cinza-claro (text-soft-dark)
+        expect(contrast(p["--band"], "#FFFFFF") >= 4.5).toBe(true);
+        expect(contrast(p["--band"], "#BDBDB8") >= 4.5).toBe(true);
+        // fundos claros: texto preto e o cinza (text-soft)
+        for (const bg of [p["--site-soft"], p["--site-photo"], p["--tag"], p["--site-bg"]]) {
+          expect(contrast(bg, "#55554F") >= 4.5).toBe(true);
+        }
+        expect(contrast(p["--tag"], p["--tag-ink"]) >= 4.5).toBe(true);
+        if (p["--eyebrow"].startsWith("#")) expect(contrast(p["--eyebrow"], p["--site-bg"]) >= 4.5).toBe(true);
+        expect(contrast(p["--label"], p["--site-bg"]) >= 4.5).toBe(true);
+      }
+    }
   });
 });

@@ -20,7 +20,7 @@ export function NoticeCard({
     <article className={cn("flex rounded-3xl border border-line bg-card", compact ? "gap-4 p-4" : "gap-7 p-6")}>
       <div
         className={cn(
-          "relative shrink-0 overflow-hidden rounded-2xl bg-sand",
+          "relative shrink-0 overflow-hidden rounded-2xl bg-site-photo",
           compact ? "h-20 w-20" : "h-45 w-50"
         )}
       >
@@ -37,7 +37,7 @@ export function NoticeCard({
       </div>
       <div className={cn("flex min-w-0 flex-col justify-center", compact ? "gap-1" : "gap-2.5")}>
         {announcement.category ? (
-          <p className={cn("label-caps text-soft", compact && "text-[10px] tracking-[2px]")}>
+          <p className={cn("label-caps text-label", compact && "text-[10px] tracking-[2px]")}>
             {announcement.category.name}
           </p>
         ) : null}

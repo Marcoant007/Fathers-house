@@ -2,7 +2,7 @@ import Link from "next/link";
 import { cn } from "cn";
 import { MinistryIcon } from "@/components/site/MinistryIcon";
 
-const VARIANTS = ["bg-ink text-paper", "bg-accent text-on-accent", "bg-sand text-ink"];
+const VARIANTS = ["bg-band text-paper", "bg-accent text-on-accent", "bg-tag text-tag-ink"];
 
 export function MinistryChip({
   name,

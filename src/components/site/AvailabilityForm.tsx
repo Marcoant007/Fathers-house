@@ -1,5 +1,6 @@
 "use client";
 
+import { onPhoneInput } from "@/lib/phone-mask";
 import { useState, useTransition } from "react";
 import { CheckCircle2, LoaderCircle, Pencil } from "lucide-react";
 import { cn } from "cn";
@@ -62,6 +63,7 @@ export function AvailabilityForm({ month, days, deadline }: { month: string; day
             id="phone"
             name="phone"
             type="tel"
+            onInput={onPhoneInput}
             inputMode="tel"
             autoComplete="tel-national"
             placeholder="(27) 99999-0000"
@@ -147,7 +149,7 @@ export function AvailabilityForm({ month, days, deadline }: { month: string; day
         });
       }}
     >
-      <div className="flex flex-col gap-3 rounded-3xl bg-sand p-6">
+      <div className="flex flex-col gap-3 rounded-3xl bg-site-soft p-6">
         <p className="text-2xl font-black">Olá, {current.firstName}!</p>
         <p className="text-[15px] text-soft">
           Você serve em: <b className="text-ink">{current.ministries.join(" · ")}</b>

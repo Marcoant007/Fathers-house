@@ -22,7 +22,7 @@ export function DriveGallery({ images }: { images: DriveImage[] }) {
             key={image.id}
             type="button"
             onClick={() => setOpenIndex(index)}
-            className="relative aspect-square overflow-hidden rounded-2xl bg-sand focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:outline-none"
+            className="relative aspect-square overflow-hidden rounded-2xl bg-site-photo focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:outline-none"
           >
             <Image
               src={driveImageUrl(image.id, 400)}

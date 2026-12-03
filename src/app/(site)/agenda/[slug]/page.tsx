@@ -52,7 +52,7 @@ export default async function EventDetailPage({
 
   return (
     <article className="container-site flex flex-col gap-9 py-12 md:py-20">
-      <div className="relative flex h-[220px] items-center justify-center overflow-hidden rounded-[28px] bg-sand text-sm font-bold text-soft md:h-[420px]">
+      <div className="relative flex h-[220px] items-center justify-center overflow-hidden rounded-[28px] bg-site-photo text-sm font-bold text-soft md:h-[420px]">
         <EventImage event={event} sizes="(min-width: 768px) 1280px, 100vw" />
       </div>
 
@@ -90,7 +90,7 @@ export default async function EventDetailPage({
 
           {past ? (
             <div className="mt-2 flex flex-wrap items-center gap-4">
-              <p className="flex items-center gap-2 rounded-full bg-sand px-4 py-2 text-[15px] font-bold text-soft">
+              <p className="flex items-center gap-2 rounded-full bg-site-soft px-4 py-2 text-[15px] font-bold text-soft">
                 <History size={18} strokeWidth={2} aria-hidden="true" />
                 Este evento já aconteceu
               </p>

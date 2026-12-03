@@ -16,7 +16,7 @@ export function CategoryFilter({
         href="/agenda"
         className={cn(
           "rounded-full border-2 px-6 py-3 text-[15px] font-extrabold",
-          !active ? "border-accent bg-accent text-on-accent" : "border-ink-line text-paper"
+          !active ? "border-accent bg-accent text-on-accent" : "border-band-line text-paper"
         )}
       >
         Todos
@@ -29,7 +29,7 @@ export function CategoryFilter({
             href={`/agenda?categoria=${encodeURIComponent(category.slug)}`}
             className={cn(
               "rounded-full border-2 px-6 py-3 text-[15px] font-extrabold",
-              isActive ? "border-accent bg-accent text-on-accent" : "border-ink-line text-paper"
+              isActive ? "border-accent bg-accent text-on-accent" : "border-band-line text-paper"
             )}
           >
             {category.name}

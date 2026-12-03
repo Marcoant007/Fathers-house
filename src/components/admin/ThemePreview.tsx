@@ -1,16 +1,16 @@
 import type { CSSProperties } from "react";
-import { onAccent } from "@/lib/theme";
+import { accentVars, sitePalette, type ColorStyle } from "@/lib/theme";
 import { Logo } from "@/components/site/Logo";
 
-/** Mini home usando a cor em edição, sem tocar no tema real da página. */
-export function ThemePreview({ color }: { color: string }) {
-  const vars = { "--accent": color, "--on-accent": onAccent(color) } as CSSProperties;
+/** Mini home com a cor e o estilo em edição, sem tocar no tema real da página. */
+export function ThemePreview({ color, colorStyle }: { color: string; colorStyle: ColorStyle }) {
+  const vars = { ...accentVars(color), ...sitePalette(color, colorStyle) } as CSSProperties;
 
   return (
-    <div style={vars} className="overflow-hidden rounded-3xl border border-line bg-paper text-ink">
-      <header className="flex items-center justify-between bg-ink px-5 py-3 text-paper">
-        <Logo onDark iconClassName="h-6" textClassName="text-[9px] text-paper" />
-        <span className="h-2 w-16 rounded-full bg-soft-dark/40" aria-hidden="true" />
+    <div style={vars} className="overflow-hidden rounded-3xl border border-line bg-site-bg text-ink">
+      <header className="flex items-center justify-between border-b border-line px-5 py-3">
+        <Logo iconClassName="h-6" textClassName="text-[9px]" />
+        <span className="h-2 w-16 rounded-full bg-sand-2" aria-hidden="true" />
       </header>
 
       <div className="flex flex-col gap-3 px-5 py-6">
@@ -24,13 +24,25 @@ export function ThemePreview({ color }: { color: string }) {
         </div>
       </div>
 
-      <div className="flex gap-3 border-t border-line px-5 py-4">
-        <span className="flex-1 rounded-xl border border-line px-3 py-3 text-center text-[11px] font-bold text-soft">
-          Domingo · 18h
-        </span>
-        <span className="flex-1 rounded-xl border border-line px-3 py-3 text-center text-[11px] font-bold text-soft">
-          Sábado · 19h
-        </span>
+      <div className="mx-5 flex divide-x divide-band-line rounded-2xl bg-band text-paper">
+        <span className="flex-1 px-3 py-3 text-center text-[11px] font-bold">Domingo · 18h</span>
+        <span className="flex-1 px-3 py-3 text-center text-[11px] font-bold">Terça · 20h</span>
+      </div>
+
+      <div className="flex gap-3 px-5 py-5">
+        <div className="flex flex-1 flex-col overflow-hidden rounded-2xl border border-line bg-card">
+          <span className="flex h-14 items-center justify-center bg-site-photo text-[10px] font-bold text-soft">
+            Foto do evento
+          </span>
+          <span className="flex flex-col gap-1 p-3">
+            <span className="label-caps text-[9px] tracking-[2px] text-label">Família</span>
+            <span className="text-[12px] font-extrabold">Noite de louvor</span>
+          </span>
+        </div>
+        <div className="flex flex-1 flex-col justify-between gap-2 rounded-2xl bg-site-soft p-3">
+          <span className="text-[12px] font-extrabold">Quem somos</span>
+          <span className="self-start rounded-full bg-tag px-3 py-1 text-[10px] font-extrabold text-tag-ink">Kids</span>
+        </div>
       </div>
 
       <div className="mx-5 mb-5 flex items-center justify-between gap-3 rounded-2xl bg-accent px-5 py-4 text-on-accent">

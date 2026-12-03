@@ -63,7 +63,7 @@ export function Ticker({ items, liveNow }: { items: TickerItem[]; liveNow: boole
   return (
     <section
       aria-label="Programação"
-      className="group mx-5 flex items-center gap-4 overflow-hidden rounded-[28px] bg-ink py-3 pr-3 pl-5 text-paper md:mx-20 md:pl-7"
+      className="group mx-5 flex items-center gap-4 overflow-hidden rounded-[28px] bg-band py-3 pr-3 pl-5 text-paper md:mx-20 md:pl-7"
     >
       {liveNow ? (
         <Link
@@ -102,7 +102,7 @@ export function Ticker({ items, liveNow }: { items: TickerItem[]; liveNow: boole
         onClick={() => setPaused(!paused)}
         aria-pressed={paused}
         aria-label={paused ? "Continuar a faixa" : "Pausar a faixa"}
-        className="flex size-11 shrink-0 items-center justify-center rounded-full text-soft-dark hover:bg-ink-2 hover:text-paper"
+        className="flex size-11 shrink-0 items-center justify-center rounded-full text-soft-dark hover:bg-band-2 hover:text-paper"
       >
         {paused ? <Play size={18} strokeWidth={2} aria-hidden="true" /> : <Pause size={18} strokeWidth={2} aria-hidden="true" />}
       </button>

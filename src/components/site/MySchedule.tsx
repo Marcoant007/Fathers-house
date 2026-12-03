@@ -1,5 +1,6 @@
 "use client";
 
+import { onPhoneInput } from "@/lib/phone-mask";
 import { useState, useTransition } from "react";
 import { CalendarPlus, Hourglass, LoaderCircle, Search } from "lucide-react";
 import { cn } from "cn";
@@ -58,6 +59,7 @@ export function MySchedule({ month, monthTitle }: { month: string; monthTitle: s
             id="my-phone"
             name="phone"
             type="tel"
+            onInput={onPhoneInput}
             inputMode="tel"
             autoComplete="tel-national"
             placeholder="(27) 99999-0000"
@@ -151,7 +153,7 @@ export function MySchedule({ month, monthTitle }: { month: string; monthTitle: s
       ) : null}
 
       {found.waiting.length > 0 ? (
-        <p className="flex items-start gap-2 rounded-2xl bg-sand px-4 py-3 text-[15px]">
+        <p className="flex items-start gap-2 rounded-2xl bg-site-soft px-4 py-3 text-[15px]">
           <Hourglass size={18} strokeWidth={2} aria-hidden="true" className="mt-0.5 shrink-0" />
           <span>
             Ainda não saiu a escala de <b>{found.waiting.join(", ")}</b>. Volte aqui depois que o líder avisar no grupo.

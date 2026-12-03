@@ -4,7 +4,7 @@
 import ExcelJS from "exceljs";
 import { prisma } from "@/lib/prisma";
 import { audit } from "@/lib/auth-and-audit";
-import { formatPhone } from "@/lib/registration-rules";
+import { formatPhone, groupNotes } from "@/lib/registration-rules";
 import { SITE_NAME } from "@/lib/site-config";
 import {
   canSeeRegistrations,
@@ -39,7 +39,7 @@ async function addEventSheet(workbook: ExcelJS.Workbook, event: EventForSheet, u
     { header: "Nome", key: "name", width: 32 },
     { header: "WhatsApp", key: "phone", width: 18 },
     { header: "Pessoas", key: "partySize", width: 10 },
-    { header: "Quem vem junto", key: "companions", width: 40 },
+    { header: "Grupo", key: "group", width: 40 },
     { header: "Primeira vez", key: "firstTime", width: 14 },
     { header: "Situação", key: "status", width: 13 },
     { header: "Presença", key: "present", width: 11 },
@@ -47,12 +47,13 @@ async function addEventSheet(workbook: ExcelJS.Workbook, event: EventForSheet, u
     { header: "Inscrito em", key: "createdAt", width: 18 },
   ];
   sheet.getRow(1).font = { bold: true };
+  const notes = groupNotes(registrations);
   for (const r of registrations) {
     sheet.addRow({
       name: r.name,
       phone: formatPhone(r.phone),
       partySize: r.partySize,
-      companions: r.companions.join(", "),
+      group: notes.get(r.id) ?? "",
       firstTime: r.firstTime === null ? "" : r.firstTime ? "Sim" : "Não",
       status: r.status === "CONFIRMED" ? "Confirmada" : "Cancelada",
       present: r.checkedInAt ? "Sim" : "",

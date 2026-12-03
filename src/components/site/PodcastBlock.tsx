@@ -12,7 +12,7 @@ export function PodcastBlock({ spotifyUrl }: { spotifyUrl: string }) {
   if (!player) return null;
 
   return (
-    <div className="mx-5 grid grid-cols-1 items-center gap-8 overflow-hidden rounded-[32px] bg-ink p-8 text-paper md:mx-20 md:grid-cols-[2fr_3fr] md:gap-12 md:p-14">
+    <div className="mx-5 grid grid-cols-1 items-center gap-8 overflow-hidden rounded-[32px] bg-band p-8 text-paper md:mx-20 md:grid-cols-[2fr_3fr] md:gap-12 md:p-14">
       <div className="flex flex-col gap-5">
         <span className="label-caps inline-flex items-center gap-2 self-start text-soft-dark">
           <SpotifyIcon size={16} className="text-[#1DB954]" /> Podcast

@@ -22,7 +22,7 @@ export function EventCard({ event }: { event: EventCardData }) {
   const { day, month } = formatDateBadge(event.startsAt);
   return (
     <article className="flex flex-col overflow-hidden rounded-3xl border border-line bg-card">
-      <div className="relative flex h-[200px] items-center justify-center bg-sand text-sm font-bold text-soft">
+      <div className="relative flex h-[200px] items-center justify-center bg-site-photo text-sm font-bold text-soft">
         <EventImage event={event} sizes="(min-width: 768px) 33vw, 100vw" />
         <DateBadge day={day} month={month} className="absolute top-5 left-5" />
       </div>

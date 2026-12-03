@@ -4,7 +4,7 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { getActor, hasRole, isEditor, type Actor } from "@/lib/auth-and-audit";
 import { isPanelVerified } from "@/lib/panel-gate";
-import { purgeCutoff } from "@/lib/registration-rules";
+import { orderByGroup, purgeCutoff } from "@/lib/registration-rules";
 import type { Prisma } from "@/generated/prisma/client";
 
 /** Pode ver/gerenciar os inscritos de um evento deste ministério? */
@@ -91,10 +91,12 @@ export async function getRegistrationEventsForMonth(actor: Actor, month: string)
 
 /** Inscritos de um evento, pra lista do painel e pra planilha. */
 export async function getEventRegistrations(eventId: string) {
-  return prisma.eventRegistration.findMany({
+  const rows = await prisma.eventRegistration.findMany({
     where: { eventId },
     orderBy: [{ status: "asc" }, { createdAt: "asc" }],
   });
+  // Acompanhantes logo abaixo de quem os inscreveu.
+  return orderByGroup(rows);
 }
 
 export async function markRegistrationsSeen(eventId: string) {

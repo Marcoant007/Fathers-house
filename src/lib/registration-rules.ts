@@ -155,3 +155,45 @@ export function countByFilter(registrations: FilterableRegistration[], search = 
     REGISTRATION_FILTERS.map((f) => [f, found.filter((r) => matchesFilter(r, f)).length])
   ) as Record<RegistrationFilter, number>;
 }
+
+type Groupable = { id: string; name: string; groupLeaderId: string | null; companions?: string[] };
+
+/**
+ * Acompanhantes logo abaixo de quem os inscreveu; o resto mantém a ordem.
+ * Acompanhante cujo "líder" não está na lista (filtro, limpeza) fica onde estava.
+ */
+export function orderByGroup<T extends Groupable>(rows: T[]): T[] {
+  const ids = new Set(rows.map((r) => r.id));
+  const members = new Map<string, T[]>();
+  for (const r of rows) {
+    if (r.groupLeaderId && ids.has(r.groupLeaderId)) {
+      members.set(r.groupLeaderId, [...(members.get(r.groupLeaderId) ?? []), r]);
+    }
+  }
+  const out: T[] = [];
+  for (const r of rows) {
+    if (r.groupLeaderId && ids.has(r.groupLeaderId)) continue;
+    out.push(r, ...(members.get(r.id) ?? []));
+  }
+  return out;
+}
+
+/**
+ * Linha de apoio embaixo do nome: "Veio com Ana" (acompanhante), "Trouxe Bruno,
+ * Clara" (quem inscreveu) ou, nas inscrições antigas, "Vem com …" (só nomes).
+ */
+export function groupNotes(rows: Groupable[]): Map<string, string> {
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const brought = new Map<string, string[]>();
+  for (const r of rows) {
+    if (r.groupLeaderId) brought.set(r.groupLeaderId, [...(brought.get(r.groupLeaderId) ?? []), r.name]);
+  }
+  const notes = new Map<string, string>();
+  for (const r of rows) {
+    const leader = r.groupLeaderId ? byId.get(r.groupLeaderId) : undefined;
+    if (leader) notes.set(r.id, `Veio com ${leader.name}`);
+    else if (brought.has(r.id)) notes.set(r.id, `Trouxe ${brought.get(r.id)!.join(", ")}`);
+    else if (r.companions && r.companions.length > 0) notes.set(r.id, `Vem com: ${r.companions.join(", ")}`);
+  }
+  return notes;
+}

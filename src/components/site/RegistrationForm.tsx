@@ -1,5 +1,6 @@
 "use client";
 
+import { onPhoneInput } from "@/lib/phone-mask";
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import { CalendarPlus, CheckCircle2 } from "lucide-react";
@@ -60,7 +61,9 @@ export function RegistrationForm({
           <p className="text-[17px] text-soft">
             {state.already
               ? "Esse WhatsApp já estava na lista deste evento. Te esperamos!"
-              : `${state.firstName ? `${state.firstName}, t` : "T"}e esperamos lá! Se precisar, a equipe fala com você pelo WhatsApp.`}
+              : `${state.firstName ? `${state.firstName}, t` : "T"}e esperamos lá!${
+                  state.people && state.people > 1 ? ` Vocês ${state.people} já estão na lista.` : ""
+                } Se precisar, a equipe fala com você pelo WhatsApp.`}
           </p>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -134,6 +137,7 @@ export function RegistrationForm({
           id="phone"
           name="phone"
           type="tel"
+          onInput={onPhoneInput}
           inputMode="tel"
           autoComplete="tel"
           placeholder="(27) 99999-0000"
@@ -144,58 +148,6 @@ export function RegistrationForm({
         />
         <FieldError id="phone-error" message={err?.phone} />
       </div>
-
-      {askPartySize ? (
-        <div className="flex flex-col gap-2">
-          <label htmlFor="partySize" className="text-[15px] font-extrabold">
-            Quantas pessoas vêm, contando você?
-          </label>
-          <select
-            id="partySize"
-            name="partySize"
-            value={partySize}
-            onChange={(e) => setPartySize(Number(e.target.value) || 1)}
-            aria-invalid={!!err?.partySize}
-            className={inputClass(err?.partySize)}
-          >
-            {Array.from({ length: Math.max(maxPartySize, 1) }, (_, i) => i + 1).map((n) => (
-              <option key={n} value={n}>
-                {n === 1 ? "Só eu" : `${n} pessoas`}
-              </option>
-            ))}
-          </select>
-          <FieldError id="partySize-error" message={err?.partySize} />
-          {partySize > 1 ? (
-            <fieldset className="mt-3 flex flex-col gap-4 rounded-2xl border-2 border-line bg-card p-5">
-              <legend className="px-1 text-[15px] font-extrabold">
-                {partySize === 2 ? "Quem vem com você?" : "Quem vem com você? (um nome em cada campo)"}
-              </legend>
-              <p className="-mt-1 text-sm text-soft">Pra organização saber quem são e preparar tudo certinho.</p>
-              {Array.from({ length: partySize - 1 }, (_, i) => i + 2).map((n) => {
-                const key = `companion${n}`;
-                return (
-                  <div key={key} className="flex flex-col gap-2">
-                    <label htmlFor={key} className="text-[15px] font-bold">
-                      Nome da {n}ª pessoa
-                    </label>
-                    <input
-                      id={key}
-                      name="companions"
-                      autoComplete="off"
-                      maxLength={120}
-                      required
-                      aria-invalid={!!err?.[key]}
-                      aria-describedby={err?.[key] ? `${key}-error` : undefined}
-                      className={inputClass(err?.[key])}
-                    />
-                    <FieldError id={`${key}-error`} message={err?.[key]} />
-                  </div>
-                );
-              })}
-            </fieldset>
-          ) : null}
-        </div>
-      ) : null}
 
       {askFirstTime ? (
         <fieldset className="flex flex-col gap-2">
@@ -222,6 +174,85 @@ export function RegistrationForm({
         </fieldset>
       ) : null}
 
+      {askPartySize ? (
+        <div className="flex flex-col gap-2">
+          <label htmlFor="partySize" className="text-[15px] font-extrabold">
+            Quantas pessoas vêm, contando você?
+          </label>
+          <select
+            id="partySize"
+            name="partySize"
+            value={partySize}
+            onChange={(e) => setPartySize(Number(e.target.value) || 1)}
+            aria-invalid={!!err?.partySize}
+            className={inputClass(err?.partySize)}
+          >
+            {Array.from({ length: Math.max(maxPartySize, 1) }, (_, i) => i + 1).map((n) => (
+              <option key={n} value={n}>
+                {n === 1 ? "Só eu" : `${n} pessoas`}
+              </option>
+            ))}
+          </select>
+          <FieldError id="partySize-error" message={err?.partySize} />
+          {partySize > 1 ? (
+            <div className="mt-3 flex flex-col gap-4">
+              <p className="text-sm text-soft">
+                Cada pessoa entra na lista com o próprio nome. Criança ou quem não tem celular: use o seu WhatsApp.
+              </p>
+              {Array.from({ length: partySize - 1 }, (_, i) => i + 2).map((n) => {
+                const key = `companion${n}`;
+                return (
+                  <fieldset key={key} className="flex flex-col gap-4 rounded-2xl border-2 border-line bg-card p-5">
+                    <legend className="px-1 text-[15px] font-extrabold">{n}ª pessoa</legend>
+                    <div className="flex flex-col gap-2">
+                      <label htmlFor={`${key}Name`} className="text-[15px] font-bold">
+                        Nome
+                      </label>
+                      <input
+                        id={`${key}Name`}
+                        name={`${key}Name`}
+                        autoComplete="off"
+                        maxLength={120}
+                        required
+                        aria-invalid={!!err?.[`${key}Name`]}
+                        aria-describedby={err?.[`${key}Name`] ? `${key}Name-error` : undefined}
+                        className={inputClass(err?.[`${key}Name`])}
+                      />
+                      <FieldError id={`${key}Name-error`} message={err?.[`${key}Name`]} />
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <label htmlFor={`${key}Phone`} className="text-[15px] font-bold">
+                        WhatsApp, com DDD
+                      </label>
+                      <input
+                        id={`${key}Phone`}
+                        name={`${key}Phone`}
+                        type="tel"
+                        onInput={onPhoneInput}
+                        inputMode="tel"
+                        autoComplete="off"
+                        placeholder="(27) 99999-0000"
+                        required
+                        aria-invalid={!!err?.[`${key}Phone`]}
+                        aria-describedby={err?.[`${key}Phone`] ? `${key}Phone-error` : undefined}
+                        className={inputClass(err?.[`${key}Phone`])}
+                      />
+                      <FieldError id={`${key}Phone-error`} message={err?.[`${key}Phone`]} />
+                    </div>
+                    {askFirstTime ? (
+                      <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] font-bold">
+                        <input type="checkbox" name={`${key}FirstTime`} value="sim" className="size-5 shrink-0 accent-ink" />
+                        É a primeira vez dessa pessoa
+                      </label>
+                    ) : null}
+                  </fieldset>
+                );
+              })}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
       <div className="flex flex-col gap-2">
         <label className="flex cursor-pointer items-start gap-3 text-[15px]">
           <input
@@ -232,8 +263,8 @@ export function RegistrationForm({
             className="mt-0.5 size-5 shrink-0 accent-ink"
           />
           <span>
-            Autorizo a igreja a usar meu nome e WhatsApp só pra falar comigo sobre este evento. Os dados são apagados{" "}
-            {RETENTION_DAYS} dias depois dele.
+            Autorizo a igreja a usar meu nome e WhatsApp{partySize > 1 ? " (e os de quem vem comigo)" : ""} só pra
+            falar sobre este evento. Os dados são apagados {RETENTION_DAYS} dias depois dele.
           </span>
         </label>
         <FieldError id="consent-error" message={err?.consent} />

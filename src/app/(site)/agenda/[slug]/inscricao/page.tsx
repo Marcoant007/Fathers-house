@@ -71,7 +71,7 @@ export default async function InscricaoPage({
           ) : null}
         </div>
         {event.description ? (
-          <p className="rounded-2xl bg-sand px-5 py-4 text-[15px] leading-[1.6] whitespace-pre-line text-ink">
+          <p className="rounded-2xl bg-site-soft px-5 py-4 text-[15px] leading-[1.6] whitespace-pre-line text-ink">
             {event.description}
           </p>
         ) : null}

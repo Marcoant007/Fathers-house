@@ -23,7 +23,7 @@ const NAV_LINKS = [
 
 export function Header() {
   return (
-    <header className="flex items-center justify-between border-b border-line bg-paper px-5 py-3 md:px-20 md:py-5">
+    <header className="flex items-center justify-between border-b border-line bg-site-bg px-5 py-3 md:px-20 md:py-5">
       <Link href="/" className="flex items-center">
         <Logo iconClassName="h-9 md:h-11" textClassName="text-sm md:text-base text-ink" />
       </Link>

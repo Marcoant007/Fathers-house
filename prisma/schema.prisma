@@ -358,7 +358,7 @@ model EventRegistration {
   name        String
   phone       String // só dígitos, com DDI: "5527999990000"
   partySize   Int                @default(1) @map("party_size")
-  companions  String[]           @default([]) // nomes de quem vem junto (partySize - 1)
+  companions  String[]           @default([]) // legado: nomes de quem vinha junto (antes de cada um virar uma linha)
   firstTime   Boolean?           @map("first_time")
   status      RegistrationStatus @default(CONFIRMED)
   source      String             @default("site") // "site" | "qr"
@@ -367,7 +367,17 @@ model EventRegistration {
   consentAt   DateTime           @map("consent_at") @db.Timestamptz(6)
   createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  @@unique([eventId, phone])
+  // Acompanhante: inscrição própria (nome + WhatsApp) ligada a quem inscreveu.
+  groupLeaderId String?             @map("group_leader_id") @db.Uuid
+  groupLeader   EventRegistration?  @relation("RegistrationGroup", fields: [groupLeaderId], references: [id], onDelete: Cascade)
+  groupMembers  EventRegistration[] @relation("RegistrationGroup")
+
+  // Um WhatsApp por evento só pra quem inscreve: índice ÚNICO PARCIAL
+  // "event_registrations_leader_phone_key" (event_id, phone) WHERE group_leader_id IS NULL,
+  // criado à mão na migração 20261204100000. O Prisma não descreve índice parcial:
+  // se um `migrate dev` gerar DROP INDEX dele, apague essa linha da migração.
+  @@index([eventId, phone])
+  @@index([groupLeaderId])
   @@index([eventId, createdAt])
   @@index([seenAt])
   @@map("event_registrations")
@@ -405,6 +415,8 @@ model FaqEntry {
 model SiteSettings {
   id          Int     @id @default(1)
   accentColor String  @default("#FFC53D") @map("accent_color")
+  // Estilo de cores do site: classico | tons | vizinhas | destaque (src/lib/theme.ts COLOR_STYLES)
+  colorStyle  String  @default("classico") @map("color_style")
   address     String?
   mapsUrl     String? @map("maps_url")
   whatsapp    String?

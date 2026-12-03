@@ -6,7 +6,9 @@ import {
   isRegistrationFilter,
   dateInputFromClosesAt,
   formatPhone,
+  groupNotes,
   normalizePhone,
+  orderByGroup,
   registrationHref,
   registrationState,
   spotsLeft,
@@ -97,7 +99,7 @@ describe("registrationSchema", () => {
     firstTime: "sim",
     consent: "on",
     source: "qr",
-    companions: ["João Souza"],
+    companions: [{ name: "João Souza", phone: "27 98888-1111", firstTime: false }],
   };
 
   it("normaliza o WhatsApp e converte os extras", () => {
@@ -115,18 +117,36 @@ describe("registrationSchema", () => {
     expect(registrationSchema.safeParse({ ...valid, phone: "123" }).success).toBe(false);
   });
 
-  it("pede o nome de cada acompanhante (2 pessoas = 1 nome)", () => {
+  it("pede nome e WhatsApp de cada acompanhante (2 pessoas = 1 acompanhante)", () => {
     const missing = registrationSchema.safeParse({ ...valid, companions: [] });
     expect(missing.success).toBe(false);
-    expect(!missing.success && String(missing.error.issues[0].path[0])).toBe("companion2");
-    const blank = registrationSchema.safeParse({ ...valid, partySize: "3", companions: ["João", " "] });
-    expect(!blank.success && String(blank.error.issues[0].path[0])).toBe("companion3");
-    const ok = registrationSchema.safeParse({ ...valid, companions: ["  João Souza  "] });
-    expect(ok.success && ok.data.companions).toEqual(["João Souza"]);
+    expect(!missing.success && missing.error.issues.map((i) => String(i.path[0]))).toEqual([
+      "companion2Name",
+      "companion2Phone",
+    ]);
+    const badPhone = registrationSchema.safeParse({
+      ...valid,
+      partySize: "3",
+      companions: [valid.companions[0], { name: "Ana", phone: "123", firstTime: null }],
+    });
+    expect(!badPhone.success && String(badPhone.error.issues[0].path[0])).toBe("companion3Phone");
+    const ok = registrationSchema.safeParse({
+      ...valid,
+      companions: [{ name: "  João Souza  ", phone: "(27) 98888-1111", firstTime: true }],
+    });
+    expect(ok.success && ok.data.companions).toEqual([{ name: "João Souza", phone: "5527988881111", firstTime: true }]);
   });
 
-  it("só eu: não pede acompanhante e ignora nome a mais", () => {
-    const r = registrationSchema.safeParse({ ...valid, partySize: "1", companions: ["sobrou"] });
+  it("acompanhante pode usar o mesmo WhatsApp de quem inscreve (criança, sem celular)", () => {
+    const r = registrationSchema.safeParse({
+      ...valid,
+      companions: [{ name: "Pedrinho", phone: valid.phone, firstTime: null }],
+    });
+    expect(r.success && r.data.companions[0].phone).toBe("5527999990000");
+  });
+
+  it("só eu: não pede acompanhante e ignora o que sobrou", () => {
+    const r = registrationSchema.safeParse({ ...valid, partySize: "1", companions: [{ name: "sobrou", phone: "", firstTime: null }] });
     expect(r.success && r.data.companions).toEqual([]);
   });
 
@@ -198,5 +218,31 @@ describe("filterRegistrations / countByFilter", () => {
     expect(isRegistrationFilter("primeira-vez")).toBe(true);
     expect(isRegistrationFilter("qualquer")).toBe(false);
     expect(isRegistrationFilter(undefined)).toBe(false);
+  });
+});
+
+describe("grupos de inscrição", () => {
+  const row = (id: string, name: string, groupLeaderId: string | null = null, companions: string[] = []) => ({
+    id,
+    name,
+    groupLeaderId,
+    companions,
+  });
+
+  it("põe os acompanhantes logo abaixo de quem inscreveu", () => {
+    const rows = [row("a", "Ana"), row("b", "Bruno"), row("a1", "Clara", "a"), row("a2", "Davi", "a")];
+    expect(orderByGroup(rows).map((r) => r.id)).toEqual(["a", "a1", "a2", "b"]);
+  });
+
+  it("acompanhante sem o líder na lista fica onde estava", () => {
+    const rows = [row("b", "Bruno"), row("x1", "Eva", "x")];
+    expect(orderByGroup(rows).map((r) => r.id)).toEqual(["b", "x1"]);
+  });
+
+  it("escreve quem veio com quem (e mantém o texto das inscrições antigas)", () => {
+    const notes = groupNotes([row("a", "Ana"), row("a1", "Clara", "a"), row("a2", "Davi", "a"), row("o", "Olga", null, ["Paulo"])]);
+    expect(notes.get("a")).toBe("Trouxe Clara, Davi");
+    expect(notes.get("a1")).toBe("Veio com Ana");
+    expect(notes.get("o")).toBe("Vem com: Paulo");
   });
 });

@@ -15,8 +15,8 @@ export function AboutBlock({
   isDefaultImage: boolean;
 }) {
   return (
-    <div className="mx-5 grid grid-cols-1 items-center gap-10 rounded-4xl bg-sand p-8 md:mx-20 md:grid-cols-2 md:gap-20 md:p-20">
-      <div className="relative h-65 overflow-hidden rounded-3xl bg-sand-2 md:h-100">
+    <div className="mx-5 grid grid-cols-1 items-center gap-10 rounded-4xl bg-site-soft p-8 md:mx-20 md:grid-cols-2 md:gap-20 md:p-20">
+      <div className="relative h-65 overflow-hidden rounded-3xl bg-site-soft-2 md:h-100">
         <Image
           src={imageSrc}
           alt="Momento de culto na Família Alicerce"

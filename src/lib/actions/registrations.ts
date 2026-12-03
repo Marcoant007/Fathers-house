@@ -8,9 +8,27 @@ import { registrationState, spotsLeft } from "@/lib/registration-rules";
 import { registrationSchema } from "@/lib/schemas/registration";
 
 export type RegisterState =
-  | { ok: true; firstName: string; already: boolean }
+  | { ok: true; firstName: string; already: boolean; people?: number }
   | { ok?: false; error: string; fieldErrors?: Record<string, string>}
   | undefined;
+
+/**
+ * Acompanhantes do formulário: campos numerados a partir da 2ª pessoa
+ * (companion2Name, companion2Phone, companion2FirstTime…).
+ */
+function readCompanions(formData: FormData, askFirstTime: boolean) {
+  const out: { name: string; phone: string; firstTime: boolean | null }[] = [];
+  for (let n = 2; n <= 21; n++) {
+    if (!formData.has(`companion${n}Name`)) break;
+    out.push({
+      name: String(formData.get(`companion${n}Name`) ?? ""),
+      phone: String(formData.get(`companion${n}Phone`) ?? ""),
+      // Caixinha marcada = 1ª vez; desmarcada = já participou.
+      firstTime: askFirstTime ? formData.get(`companion${n}FirstTime`) === "sim" : null,
+    });
+  }
+  return out;
+}
 
 /** Envio mais rápido que isso é robô (o formulário manda a hora em que foi aberto). */
 const MIN_FILL_MS = 2500;
@@ -41,7 +59,7 @@ export async function registerForEvent(slug: string, _prev: RegisterState, formD
     firstTime: event.askFirstTime ? (formData.get("firstTime") ?? "") : "",
     consent: formData.get("consent") ?? "",
     source: formData.get("source") ?? "site",
-    companions: event.askPartySize ? formData.getAll("companions").map(String) : [],
+    companions: event.askPartySize ? readCompanions(formData, event.askFirstTime) : [],
   });
   if (!parsed.success) {
     const fieldErrors: Record<string, string> = {};
@@ -58,10 +76,27 @@ export async function registerForEvent(slug: string, _prev: RegisterState, formD
       // Trava a linha do evento: duas inscrições ao mesmo tempo não estouram as vagas.
       await tx.$queryRaw`SELECT id FROM events WHERE id = ${event.id}::uuid FOR UPDATE`;
 
-      const existing = await tx.eventRegistration.findUnique({
-        where: { eventId_phone: { eventId: event.id, phone: data.phone } },
+      // Quem inscreve: um WhatsApp por evento (índice único parcial no banco).
+      const existing = await tx.eventRegistration.findFirst({
+        where: { eventId: event.id, phone: data.phone, groupLeaderId: null },
       });
       if (existing?.status === "CONFIRMED") return { already: true } as const;
+
+      // Acompanhante com WhatsApp próprio que já se inscreveu sozinho: não duplica.
+      const ownPhones = data.companions.map((c) => c.phone).filter((phone) => phone !== data.phone);
+      if (ownPhones.length > 0) {
+        const taken = await tx.eventRegistration.findMany({
+          where: { eventId: event.id, status: "CONFIRMED", groupLeaderId: null, phone: { in: ownPhones } },
+          select: { phone: true },
+        });
+        if (taken.length > 0) {
+          const index = data.companions.findIndex((c) => c.phone === taken[0].phone);
+          return {
+            error: "Uma das pessoas já tem inscrição própria neste evento.",
+            fieldErrors: { [`companion${index + 2}Phone`]: "Esse WhatsApp já está inscrito neste evento. Tire essa pessoa da lista." },
+          } as const;
+        }
+      }
 
       const taken = await takenSpots(event.id, tx);
       const state = registrationState(event, taken);
@@ -73,28 +108,52 @@ export async function registerForEvent(slug: string, _prev: RegisterState, formD
         } as const;
       }
 
-      const fields = {
-        name: data.name,
-        partySize: data.partySize,
-        companions: data.companions,
-        firstTime: data.firstTime,
+      // Cada pessoa é uma linha (partySize 1): a lista mostra todo mundo e
+      // cada um ganha o próprio "Marcar presença".
+      const common = {
+        partySize: 1,
+        companions: [],
         source: data.source,
         consentAt: new Date(),
         status: "CONFIRMED" as const,
         seenAt: null,
         checkedInAt: null,
       };
+      const leaderFields = { ...common, name: data.name, firstTime: data.firstTime };
+      let leaderId: string;
       if (existing) {
-        // Tinha cancelado e se inscreveu de novo.
-        await tx.eventRegistration.update({ where: { id: existing.id }, data: fields });
+        // Tinha cancelado e se inscreveu de novo: a turma da vez anterior sai.
+        await tx.eventRegistration.update({ where: { id: existing.id }, data: leaderFields });
+        await tx.eventRegistration.deleteMany({ where: { groupLeaderId: existing.id } });
+        leaderId = existing.id;
       } else {
-        await tx.eventRegistration.create({ data: { ...fields, eventId: event.id, phone: data.phone } });
+        const created = await tx.eventRegistration.create({
+          data: { ...leaderFields, eventId: event.id, phone: data.phone },
+        });
+        leaderId = created.id;
+      }
+      if (data.companions.length > 0) {
+        await tx.eventRegistration.createMany({
+          data: data.companions.map((c) => ({
+            ...common,
+            eventId: event.id,
+            groupLeaderId: leaderId,
+            name: c.name,
+            phone: c.phone,
+            firstTime: c.firstTime,
+          })),
+        });
       }
       return { already: false } as const;
     });
 
-    if ("error" in result) return { error: result.error ?? "Não deu pra concluir a inscrição." };
-    return { ok: true, firstName: data.name.split(/\s+/)[0], already: result.already };
+    if ("error" in result) {
+      return {
+        error: result.error ?? "Não deu pra concluir a inscrição.",
+        fieldErrors: "fieldErrors" in result ? result.fieldErrors : undefined,
+      };
+    }
+    return { ok: true, firstName: data.name.split(/\s+/)[0], already: result.already, people: data.partySize };
   } catch (err) {
     console.error("registerForEvent", err);
     return { error: "Não consegui salvar sua inscrição agora. Tente de novo em instantes." };

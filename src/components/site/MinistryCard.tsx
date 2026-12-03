@@ -15,7 +15,7 @@ export function MinistryCard({ ministry }: { ministry: Ministry }) {
   return (
     <article id={ministry.slug} className="flex flex-col gap-3 overflow-hidden rounded-3xl border border-line bg-card">
       {cover ? (
-        <div className="relative h-45 w-full bg-sand">
+        <div className="relative h-45 w-full bg-site-photo">
           <Image
             src={cover.src}
             alt={cover.alt}

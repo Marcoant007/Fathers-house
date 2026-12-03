@@ -13,7 +13,7 @@ export function VisitBlock({
   const whatsappUrl = whatsapp ? `https://wa.me/${whatsapp.replace(/\D/g, "")}` : null;
 
   return (
-    <div className="mx-5 grid grid-cols-1 overflow-hidden rounded-[32px] bg-ink text-paper md:mx-20 md:grid-cols-2">
+    <div className="mx-5 grid grid-cols-1 overflow-hidden rounded-[32px] bg-band text-paper md:mx-20 md:grid-cols-2">
       <div className="flex flex-col gap-6 p-10 md:p-18">
         <Logo onDark iconClassName="h-12" textClassName="text-xl text-paper" className="self-start" />
         <h2 className="text-[28px] leading-[1.1] font-black uppercase md:text-[40px]">
@@ -36,7 +36,7 @@ export function VisitBlock({
           ) : null}
         </div>
       </div>
-      <div className="min-h-70 bg-ink-2 md:min-h-105">
+      <div className="min-h-70 bg-band-2 md:min-h-105">
         {address ? (
           <iframe
             title="Mapa até o endereço"

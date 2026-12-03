@@ -11,7 +11,7 @@ export function EventRow({ event }: { event: EventWithCategory }) {
   return (
     <article className="flex flex-col gap-5 rounded-3xl border border-line bg-card p-5 md:flex-row md:items-center md:gap-9 md:py-5 md:pr-7 md:pl-5">
       <div className="flex gap-5 md:contents">
-        <div className="relative flex h-[100px] w-[140px] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-sand text-xs font-bold text-soft md:h-[140px] md:w-[220px]">
+        <div className="relative flex h-[100px] w-[140px] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-site-photo text-xs font-bold text-soft md:h-[140px] md:w-[220px]">
           <EventImage event={event} sizes="(min-width: 768px) 220px, 140px" />
         </div>
         <div className="flex h-[100px] w-[80px] shrink-0 flex-col items-center justify-center rounded-[20px] bg-accent text-on-accent md:h-[112px] md:w-24">
