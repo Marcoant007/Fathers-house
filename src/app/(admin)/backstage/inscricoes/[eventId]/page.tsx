@@ -82,6 +82,11 @@ export default async function InscritosPage({
   const counts = countByFilter(registrations, search);
   const shown = filterRegistrations(registrations, filter, search);
   const notes = groupNotes(registrations);
+  // Quem veio com cada pessoa (pra excluir o grupo junto, ou avisar que não dá).
+  const members = new Map<string, typeof registrations>();
+  for (const r of registrations) {
+    if (r.groupLeaderId) members.set(r.groupLeaderId, [...(members.get(r.groupLeaderId) ?? []), r]);
+  }
   // Hoje cada pessoa é uma linha; a coluna "Pessoas" só aparece pras inscrições antigas (2+ numa linha).
   const showPartySize = registrations.some((r) => r.partySize > 1);
   const filtering = filter !== "todos" || search !== "";
@@ -313,7 +318,17 @@ export default async function InscritosPage({
                       {r.source === "qr" ? " · QR" : ""}
                     </td>
                     <td className="px-6 py-4">
-                      <RegistrationRowActions id={r.id} present={!!r.checkedInAt} cancelled={cancelled} />
+                      <RegistrationRowActions
+                        id={r.id}
+                        name={r.name}
+                        present={!!r.checkedInAt}
+                        cancelled={cancelled}
+                        listHref={basePath}
+                        groupNames={(members.get(r.id) ?? []).map((m) => m.name)}
+                        deleteBlockedBy={(members.get(r.id) ?? [])
+                          .filter((m) => m.status === "CONFIRMED")
+                          .map((m) => m.name)}
+                      />
                     </td>
                   </tr>
                 );

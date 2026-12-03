@@ -209,3 +209,34 @@ export async function setRegistrationCancelled(id: string, cancelled: boolean) {
   revalidatePath(`/backstage/inscricoes/${registration.event.id}`);
   revalidatePath("/backstage/inscricoes");
 }
+
+/**
+ * Exclui de vez uma inscrição já cancelada (ex.: teste, engano). Quem inscreveu
+ * leva junto quem veio com ele — por isso só dá quando o grupo todo já está
+ * cancelado; senão apagaria gente confirmada sem querer.
+ */
+export async function deleteRegistration(id: string) {
+  const { actor, registration } = await loadForStaff(id);
+  if (registration.status !== "CANCELLED") throw new Error("Cancele a inscrição antes de excluir.");
+
+  const members = await prisma.eventRegistration.findMany({
+    where: { groupLeaderId: id },
+    select: { status: true },
+  });
+  if (members.some((m) => m.status === "CONFIRMED")) {
+    throw new Error("Cancele antes quem veio junto.");
+  }
+
+  await prisma.$transaction(async (tx) => {
+    await tx.eventRegistration.delete({ where: { id } }); // acompanhantes saem junto (ON DELETE CASCADE)
+    await audit(tx, actor, {
+      action: "DELETE",
+      entityType: "REGISTRATION",
+      entityId: id,
+      entityLabel: `Inscrição · ${registration.event.title}`,
+      changes: { pessoas: 1 + members.length },
+    });
+  });
+  revalidatePath(`/backstage/inscricoes/${registration.event.id}`);
+  revalidatePath("/backstage/inscricoes");
+}
