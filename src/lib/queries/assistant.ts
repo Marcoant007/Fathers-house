@@ -39,6 +39,7 @@ export async function getAssistantKnowledge(): Promise<AssistantKnowledge> {
       slug: e.slug,
       startsAt: e.startsAt.toISOString(),
       endsAt: e.endsAt.toISOString(),
+      hasEndTime: e.hasEndTime,
       location: e.location,
       // formulário do site ("/agenda/x/inscricao") ou link externo — o bot mostra "Fazer inscrição"
       registrationUrl: registrationHref(e)?.href ?? null,

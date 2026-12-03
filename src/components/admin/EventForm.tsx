@@ -60,6 +60,7 @@ export function EventForm({
     slug: event?.slug ?? "",
     startsAt: event?.startsAt ?? new Date(),
     endsAt: event?.endsAt ?? new Date(Date.now() + 3600_000),
+    hasEndTime: event?.hasEndTime ?? false,
     location: event?.location ?? null,
     registrationUrl: event?.registrationUrl ?? null,
     registrationMode: event?.registrationMode ?? "NONE",
@@ -122,39 +123,42 @@ export function EventForm({
               defaultValue={toSaoPauloInput(event?.startsAt)}
               onChange={(e) => {
                 const d = fromSaoPauloInput(e.target.value);
-                if (!d) return;
-                // Término vazio ou antes do começo: sugere 2h depois (dá pra mudar),
-                // pra prévia não mostrar uma data sem sentido.
-                const endInput = endsAtRef.current;
-                const end = endInput ? fromSaoPauloInput(endInput.value) : null;
-                if (endInput && (!end || end <= d)) {
-                  const suggested = new Date(d.getTime() + 2 * 3600_000);
-                  endInput.value = toSaoPauloInput(suggested);
-                  setPreview((p) => ({ ...p, startsAt: d, endsAt: suggested }));
-                } else {
-                  setPreview((p) => ({ ...p, startsAt: d }));
-                }
+                if (d) setPreview((p) => ({ ...p, startsAt: d }));
               }}
               className={fieldInputClass(!!fieldErrors?.startsAt)}
               required
             />
           </FormField>
-          <FormField label="Termina" htmlFor="endsAt" error={fieldErrors?.endsAt}>
+          <FormField label="Termina (opcional)" htmlFor="endsAt" error={fieldErrors?.endsAt}>
             <input
               ref={endsAtRef}
               id="endsAt"
               name="endsAt"
               type="datetime-local"
-              defaultValue={toSaoPauloInput(event?.endsAt)}
+              defaultValue={event?.hasEndTime ? toSaoPauloInput(event.endsAt) : ""}
               onChange={(e) => {
                 const d = fromSaoPauloInput(e.target.value);
-                if (d) setPreview((p) => ({ ...p, endsAt: d }));
+                setPreview((p) => (d ? { ...p, endsAt: d, hasEndTime: true } : { ...p, hasEndTime: false }));
               }}
               className={fieldInputClass(!!fieldErrors?.endsAt)}
-              required
             />
+            {preview.hasEndTime ? (
+              <button
+                type="button"
+                onClick={() => {
+                  if (endsAtRef.current) endsAtRef.current.value = "";
+                  setPreview((p) => ({ ...p, hasEndTime: false }));
+                }}
+                className="min-h-11 self-start text-sm font-extrabold text-soft underline hover:text-ink"
+              >
+                Tirar o término
+              </button>
+            ) : null}
           </FormField>
         </div>
+        <p className="text-sm text-soft">
+          Não sabe a hora que acaba? Deixe <b>Termina</b> em branco: no site aparece só o começo.
+        </p>
         </fieldset>
 
         <FormField label="Local" htmlFor="location">

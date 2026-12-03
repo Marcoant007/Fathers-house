@@ -107,7 +107,7 @@ export default async function InscritosPage({
           <span className={cn("rounded-full px-3 py-1 text-xs font-extrabold", state.className)}>{state.label}</span>
         </div>
         <p className="text-[15px] text-soft">
-          {formatEventRange(event.startsAt, event.endsAt)}
+          {formatEventRange(event.startsAt, event.endsAt, event.hasEndTime)}
           {event.ministry ? ` · ${event.ministry.name}` : ""}
         </p>
       </div>
@@ -152,7 +152,7 @@ export default async function InscritosPage({
       <RegistrationShareCard
         path={event.registrationMode === "INTERNAL" ? `/agenda/${event.slug}/inscricao` : `/agenda/${event.slug}`}
         title={event.title}
-        when={formatEventRange(event.startsAt, event.endsAt)}
+        when={formatEventRange(event.startsAt, event.endsAt, event.hasEndTime)}
         location={event.location}
         limited={event.capacity !== null}
         open={stateKey === "open"}

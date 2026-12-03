@@ -9,6 +9,7 @@ import { slugify } from "@/lib/slugify";
 import { deleteBlobIfExists } from "@/lib/blob";
 import { refreshRosterForDates } from "@/lib/roster-sync";
 import type { Prisma } from "@/generated/prisma/client";
+import { resolveEventEnd } from "@/lib/datetime";
 
 async function uniqueSlug(title: string, ignoreId?: string): Promise<string> {
   const base = slugify(title) || "evento";
@@ -93,7 +94,7 @@ export async function createEvent(
         slug,
         description: data.description || null,
         startsAt: data.startsAt,
-        endsAt: data.endsAt,
+        ...resolveEventEnd(data.startsAt, data.endsAt),
         location: data.location || null,
         ...registrationData(data),
         categoryId: data.categoryId || null,
@@ -167,7 +168,7 @@ export async function updateEvent(
         slug,
         description: data.description || null,
         startsAt: data.startsAt,
-        endsAt: data.endsAt,
+        ...resolveEventEnd(data.startsAt, data.endsAt),
         location: data.location || null,
         ...registrationData(data),
         categoryId: data.categoryId || null,

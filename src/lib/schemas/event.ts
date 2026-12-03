@@ -7,7 +7,11 @@ export const eventSchema = z
     title: z.string().trim().min(3, "Título muito curto").max(120),
     // datetime-local sem fuso = horário de Brasília (src/lib/datetime.ts)
     startsAt: z.preprocess(parseSaoPauloInput, z.coerce.date({ error: "Data/hora de início inválida" })),
-    endsAt: z.preprocess(parseSaoPauloInput, z.coerce.date({ error: "Data/hora de término inválida" })),
+    // Término é opcional: vazio = só o começo aparece no site (resolveEventEnd).
+    endsAt: z.preprocess(
+      (v) => (v === "" || v == null ? undefined : parseSaoPauloInput(v)),
+      z.coerce.date({ error: "Data/hora de término inválida" }).optional()
+    ),
     location: z.string().trim().max(160).optional().or(z.literal("")),
     registrationUrl: z
       .string()
@@ -38,7 +42,7 @@ export const eventSchema = z
     message: "Cole o link do formulário externo",
     path: ["registrationUrl"],
   })
-  .refine((data) => data.endsAt > data.startsAt, {
+  .refine((data) => !data.endsAt || data.endsAt > data.startsAt, {
     message: "O término precisa ser depois do início",
     path: ["endsAt"],
   });

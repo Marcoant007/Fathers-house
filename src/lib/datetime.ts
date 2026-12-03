@@ -63,3 +63,19 @@ export function parseSaoPauloInput(value: unknown): unknown {
   if (typeof value !== "string") return value;
   return fromSaoPauloInput(value) ?? value;
 }
+
+/** Último segundo (23:59:59, Brasília) do dia em que `date` cai. */
+export function endOfSaoPauloDay(date: Date): Date {
+  const day = toSaoPauloInput(date).slice(0, 10);
+  return fromSaoPauloInput(`${day}T23:59:59`)!;
+}
+
+/** Término do evento: o informado ou, sem término, o fim do dia do começo. */
+export function resolveEventEnd(startsAt: Date, endsAt: Date | null | undefined): { endsAt: Date; hasEndTime: boolean } {
+  return endsAt ? { endsAt, hasEndTime: true } : { endsAt: endOfSaoPauloDay(startsAt), hasEndTime: false };
+}
+
+/** Pro "Adicionar ao Google Agenda"/.ics: sem término, marca 1h (como o próprio Google faz). */
+export function calendarEnd(event: { startsAt: Date; endsAt: Date; hasEndTime?: boolean }): Date {
+  return event.hasEndTime === false ? new Date(event.startsAt.getTime() + 3600_000) : event.endsAt;
+}

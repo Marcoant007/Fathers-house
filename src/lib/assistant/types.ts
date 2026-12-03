@@ -16,6 +16,7 @@ export type KnowledgeEvent = {
   slug: string;
   startsAt: string; // ISO
   endsAt: string; // ISO
+  hasEndTime?: boolean; // false = sem término informado (mostra só o começo)
   location: string | null;
   registrationUrl: string | null;
   description: string | null;

@@ -9,6 +9,7 @@ type EventCardData = {
   registrationMode?: string | null;
   startsAt: Date;
   endsAt: Date;
+  hasEndTime?: boolean;
   location: string | null;
   registrationUrl: string | null;
   coverPath: string | null;
@@ -25,7 +26,7 @@ export function EventCard({ event }: { event: EventCardData }) {
       </div>
       <div className="flex flex-col gap-2.5 p-7">
         <h3 className="text-[22px] font-extrabold">{event.title}</h3>
-        <p className="text-[15px] text-soft">{formatEventRange(event.startsAt, event.endsAt)}</p>
+        <p className="text-[15px] text-soft">{formatEventRange(event.startsAt, event.endsAt, event.hasEndTime)}</p>
         {event.location ? <p className="text-[15px] text-soft">{event.location}</p> : null}
         <RegisterButton event={event} className="mt-2 self-start px-6 py-3 text-[15px]" />
       </div>

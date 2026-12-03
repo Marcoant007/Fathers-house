@@ -147,7 +147,7 @@ function eventLinks(event: KnowledgeEvent): AssistantLink[] {
 }
 
 function eventWhen(event: KnowledgeEvent): string {
-  return formatEventRange(new Date(event.startsAt), new Date(event.endsAt));
+  return formatEventRange(new Date(event.startsAt), new Date(event.endsAt), event.hasEndTime ?? true);
 }
 
 function eventReply(event: KnowledgeEvent): AssistantReply {

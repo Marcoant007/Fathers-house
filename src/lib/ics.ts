@@ -1,5 +1,6 @@
 import type { Event } from "@/generated/prisma/client";
 import { SITE_NAME, SITE_SLUG } from "@/lib/site-config";
+import { calendarEnd } from "@/lib/datetime";
 
 function toIcsDate(date: Date): string {
   return date.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
@@ -13,7 +14,7 @@ export function buildGoogleCalendarUrl(event: Event): string {
   const params = new URLSearchParams({
     action: "TEMPLATE",
     text: event.title,
-    dates: `${toIcsDate(event.startsAt)}/${toIcsDate(event.endsAt)}`,
+    dates: `${toIcsDate(event.startsAt)}/${toIcsDate(calendarEnd(event))}`,
   });
   if (event.location) params.set("location", event.location);
   if (event.description) params.set("details", event.description);
@@ -30,7 +31,7 @@ export function buildIcs(event: Event): string {
     `UID:${event.id}@${SITE_SLUG}`,
     `DTSTAMP:${toIcsDate(new Date())}`,
     `DTSTART:${toIcsDate(event.startsAt)}`,
-    `DTEND:${toIcsDate(event.endsAt)}`,
+    `DTEND:${toIcsDate(calendarEnd(event))}`,
     `SUMMARY:${escapeText(event.title)}`,
     event.location ? `LOCATION:${escapeText(event.location)}` : null,
     event.description ? `DESCRIPTION:${escapeText(event.description)}` : null,

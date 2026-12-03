@@ -56,7 +56,7 @@ export default async function InscricaoPage({
         <div className="flex flex-col gap-1.5 text-[15px] text-soft">
           <p className="flex items-center gap-2">
             <CalendarDays size={16} strokeWidth={2} aria-hidden="true" />
-            {formatEventRange(event.startsAt, event.endsAt)}
+            {formatEventRange(event.startsAt, event.endsAt, event.hasEndTime)}
           </p>
           {event.location ? (
             <p className="flex items-center gap-2">

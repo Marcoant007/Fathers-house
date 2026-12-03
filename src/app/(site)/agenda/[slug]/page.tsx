@@ -65,9 +65,11 @@ export default async function EventDetailPage({
             <span>
               <b className="text-ink">Início</b> {formatEventMoment(event.startsAt)}
             </span>
-            <span>
-              <b className="text-ink">Término</b> {formatEventMoment(event.endsAt)}
-            </span>
+            {event.hasEndTime ? (
+              <span>
+                <b className="text-ink">Término</b> {formatEventMoment(event.endsAt)}
+              </span>
+            ) : null}
           </div>
           {event.location ? (
             <p className="flex items-center gap-2 text-[15px] text-soft">

@@ -28,9 +28,11 @@ export function EventRow({ event }: { event: EventWithCategory }) {
           <span>
             <b className="text-ink">Início</b> {formatEventMoment(event.startsAt)}
           </span>
-          <span>
-            <b className="text-ink">Término</b> {formatEventMoment(event.endsAt)}
-          </span>
+          {event.hasEndTime === false ? null : (
+            <span>
+              <b className="text-ink">Término</b> {formatEventMoment(event.endsAt)}
+            </span>
+          )}
           {event.location ? <span>{event.location}</span> : null}
         </div>
       </div>

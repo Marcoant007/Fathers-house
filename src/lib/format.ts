@@ -40,12 +40,16 @@ function hourLabel(hour: string, minute: string) {
   return minute === "00" ? `${parseInt(hour, 10)}h` : `${parseInt(hour, 10)}h${minute}`;
 }
 
-/** "Sáb 18/10, 8h → Dom 19/10, 13h" (mesmo dia: "Sáb 25/10, 19h → 22h") */
-export function formatEventRange(startsAt: Date, endsAt: Date): string {
+/**
+ * "Sáb 18/10, 8h → Dom 19/10, 13h" (mesmo dia: "Sáb 25/10, 19h → 22h").
+ * Sem término informado (hasEndTime = false): só "Dom 13/12, 6h".
+ */
+export function formatEventRange(startsAt: Date, endsAt: Date, hasEndTime = true): string {
   const s = partsInSaoPaulo(startsAt);
+  const startLabel = `${capitalize(s.weekday)} ${s.day}/${s.month}, ${hourLabel(s.hour, s.minute)}`;
+  if (!hasEndTime) return startLabel;
   const e = partsInSaoPaulo(endsAt);
   const sameDay = s.day === e.day && s.month === e.month;
-  const startLabel = `${capitalize(s.weekday)} ${s.day}/${s.month}, ${hourLabel(s.hour, s.minute)}`;
   return sameDay
     ? `${startLabel} → ${hourLabel(e.hour, e.minute)}`
     : `${startLabel} → ${capitalize(e.weekday)} ${e.day}/${e.month}, ${hourLabel(e.hour, e.minute)}`;

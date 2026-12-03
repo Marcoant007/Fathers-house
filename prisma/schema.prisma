@@ -257,6 +257,8 @@ model Event {
   coverPath       String?       @map("cover_path")
   startsAt        DateTime      @map("starts_at") @db.Timestamptz(6)
   endsAt          DateTime      @map("ends_at") @db.Timestamptz(6)
+  /// false = a equipe não informou término; endsAt guarda o fim do dia do começo e o site mostra só o começo.
+  hasEndTime      Boolean       @default(true) @map("has_end_time")
   location        String?
   registrationUrl String?       @map("registration_url")
   isFeatured      Boolean       @default(false) @map("is_featured")
