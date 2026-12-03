@@ -10,6 +10,7 @@ import { createEvent, updateEvent, type EventActionState } from "@/lib/actions/e
 import { dateInputFromClosesAt } from "@/lib/registration-rules";
 import { fromSaoPauloInput, toSaoPauloInput } from "@/lib/datetime";
 import { useFormSubmit } from "@/lib/use-form-submit";
+import { FIRST_TIME_QUESTION } from "@/lib/site-config";
 
 type RegistrationMode = "NONE" | "EXTERNAL" | "INTERNAL";
 
@@ -246,7 +247,7 @@ export function EventForm({
                 </label>
                 <label className="flex min-h-11 items-center gap-3 text-[15px]">
                   <input type="checkbox" name="askFirstTime" defaultChecked={event?.askFirstTime} className="size-5 accent-ink" />
-                  É sua primeira vez na igreja?
+                  {FIRST_TIME_QUESTION}
                 </label>
               </div>
               <p className="text-sm text-soft">

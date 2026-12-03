@@ -7,6 +7,7 @@ import { cn } from "cn";
 import { registerForEvent, type RegisterState } from "@/lib/actions/registrations";
 import { RETENTION_DAYS } from "@/lib/registration-rules";
 import { useFormSubmit } from "@/lib/use-form-submit";
+import { FIRST_TIME_QUESTION } from "@/lib/site-config";
 
 const inputClass = (error?: string) =>
   cn(
@@ -167,11 +168,11 @@ export function RegistrationForm({
 
       {askFirstTime ? (
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 text-[15px] font-extrabold">É sua primeira vez na igreja?</legend>
+          <legend className="mb-2 text-[15px] font-extrabold">{FIRST_TIME_QUESTION}</legend>
           <div className="grid grid-cols-2 gap-3">
             {[
-              { value: "sim", label: "Sim" },
-              { value: "nao", label: "Não" },
+              { value: "sim", label: "Sim, é a primeira" },
+              { value: "nao", label: "Não, já participei" },
             ].map((o) => (
               <label
                 key={o.value}

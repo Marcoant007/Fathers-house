@@ -37,7 +37,7 @@ const STATE_LABELS = {
 const FILTER_LABELS: Record<RegistrationFilter, string> = {
   todos: "Todos",
   "primeira-vez": "Primeira vez",
-  "ja-frequenta": "Já frequenta",
+  "ja-frequenta": "Já participou",
   presentes: "Presentes",
   faltam: "Ainda não chegaram",
   canceladas: "Canceladas",

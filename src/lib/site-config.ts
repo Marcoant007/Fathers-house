@@ -4,6 +4,9 @@
  * hardcoded em componentes: importe daqui.
  */
 export const SITE_NAME = "Família Alicerce";
+
+/** Pergunta "primeira vez" das inscrições: vale pra culto, corrida, conferência… (não fala "igreja" nem "culto"). */
+export const FIRST_TIME_QUESTION = `É a primeira vez que você participa de algo da ${SITE_NAME}?`;
 export const SITE_SLUG = "familia-alicerce";
 export const SITE_TAGLINE = "Uma casa firme, de portas abertas.";
 export const SITE_DESCRIPTION = `${SITE_TAGLINE} Igreja Família Alicerce, em Vitória (ES): cultos, agenda, avisos e ministérios.`;
