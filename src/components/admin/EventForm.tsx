@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Category, Ministry, Prisma } from "@/generated/prisma/client";
 import { FormField, fieldInputClass } from "@/components/admin/FormField";
@@ -50,6 +50,7 @@ export function EventForm({
   const [coverPath, setCoverPath] = useState<string | null>(event?.coverPath ?? null);
   const [mode, setMode] = useState<RegistrationMode>(event?.registrationMode ?? "NONE");
   const fe = fieldErrors;
+  const endsAtRef = useRef<HTMLInputElement>(null);
 
   // Inicializador preguiçoso: "agora" é lido uma vez só, não a cada render.
   const [preview, setPreview] = useState(() => ({
@@ -105,8 +106,14 @@ export function EventForm({
           )}
         </FormField>
 
+        <fieldset className="flex flex-col gap-4 rounded-2xl border border-line bg-card p-5">
+          <legend className="px-1 text-sm font-extrabold">Quando é o evento</legend>
+          <p className="-mt-1 text-sm text-soft">
+            O dia e a hora em que o evento acontece (é o que aparece na Agenda do site). Não é o prazo das
+            inscrições: esse fica na parte <b>Inscrições</b>, mais abaixo.
+          </p>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <FormField label="Início" htmlFor="startsAt" error={fieldErrors?.startsAt}>
+          <FormField label="Começa" htmlFor="startsAt" error={fieldErrors?.startsAt}>
             <input
               id="startsAt"
               name="startsAt"
@@ -114,14 +121,26 @@ export function EventForm({
               defaultValue={toSaoPauloInput(event?.startsAt)}
               onChange={(e) => {
                 const d = fromSaoPauloInput(e.target.value);
-                if (d) setPreview((p) => ({ ...p, startsAt: d }));
+                if (!d) return;
+                // Término vazio ou antes do começo: sugere 2h depois (dá pra mudar),
+                // pra prévia não mostrar uma data sem sentido.
+                const endInput = endsAtRef.current;
+                const end = endInput ? fromSaoPauloInput(endInput.value) : null;
+                if (endInput && (!end || end <= d)) {
+                  const suggested = new Date(d.getTime() + 2 * 3600_000);
+                  endInput.value = toSaoPauloInput(suggested);
+                  setPreview((p) => ({ ...p, startsAt: d, endsAt: suggested }));
+                } else {
+                  setPreview((p) => ({ ...p, startsAt: d }));
+                }
               }}
               className={fieldInputClass(!!fieldErrors?.startsAt)}
               required
             />
           </FormField>
-          <FormField label="Término" htmlFor="endsAt" error={fieldErrors?.endsAt}>
+          <FormField label="Termina" htmlFor="endsAt" error={fieldErrors?.endsAt}>
             <input
+              ref={endsAtRef}
               id="endsAt"
               name="endsAt"
               type="datetime-local"
@@ -135,6 +154,7 @@ export function EventForm({
             />
           </FormField>
         </div>
+        </fieldset>
 
         <FormField label="Local" htmlFor="location">
           <input
@@ -204,7 +224,7 @@ export function EventForm({
                     className={fieldInputClass(!!fe?.capacity)}
                   />
                 </FormField>
-                <FormField label="Inscrições até (opcional)" htmlFor="registrationClosesOn" error={fe?.registrationClosesOn}>
+                <FormField label="Último dia pra se inscrever (opcional)" htmlFor="registrationClosesOn" error={fe?.registrationClosesOn}>
                   <input
                     id="registrationClosesOn"
                     name="registrationClosesOn"
@@ -215,7 +235,8 @@ export function EventForm({
                 </FormField>
               </div>
               <p className="-mt-2 text-sm text-soft">
-                Vagas contam pessoas. Sem data, as inscrições ficam abertas até o início do evento.
+                Vagas contam pessoas (deixe em branco se não tiver limite). <b>Sem prazo?</b> Deixe o último dia
+                em branco: as inscrições ficam abertas até a hora em que o evento começa.
               </p>
               <div className="flex flex-col gap-2">
                 <p className="text-sm font-extrabold">Perguntar também</p>

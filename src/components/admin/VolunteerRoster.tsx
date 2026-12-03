@@ -10,7 +10,6 @@ import {
   CheckCircle2,
   CircleHelp,
   LoaderCircle,
-  MessageCircle,
   Pencil,
   Search,
   Sparkles,
@@ -20,6 +19,7 @@ import {
 import { cn } from "cn";
 import { VolunteerDialog, type EditablePerson } from "@/components/admin/VolunteerDialog";
 import { promoteVolunteer } from "@/lib/actions/volunteers";
+import { WhatsAppIcon, whatsappButtonClass } from "@/components/icons/WhatsAppIcon";
 
 export type RosterPerson = EditablePerson & {
   name: string;
@@ -246,9 +246,9 @@ function PersonRow({ person, context }: { person: RosterPerson; context: RosterC
             target="_blank"
             rel="noreferrer"
             aria-label={`WhatsApp de ${person.name}: ${person.phoneLabel}`}
-            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-accent px-4 text-sm font-extrabold whitespace-nowrap text-on-accent"
+            className={whatsappButtonClass}
           >
-            <MessageCircle size={16} strokeWidth={2} aria-hidden="true" />
+            <WhatsAppIcon />
             {person.phoneLabel}
           </a>
         ) : (

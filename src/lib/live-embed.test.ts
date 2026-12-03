@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toYoutubeEmbedUrl, toSpotifyEmbedUrl } from "./live-embed";
+import { toYoutubeEmbedUrl, toSpotifyEmbedUrl, toSpotifyPlayerUrl } from "./live-embed";
 
 describe("toYoutubeEmbedUrl", () => {
   it("converts a watch URL", () => {
@@ -58,5 +58,16 @@ describe("toSpotifyEmbedUrl", () => {
 
   it("returns null for an invalid URL", () => {
     expect(toSpotifyEmbedUrl("not a url")).toBeNull();
+  });
+});
+
+describe("toSpotifyPlayerUrl", () => {
+  it("podcast vira tocador escuro, sem o ?si= do compartilhamento", () => {
+    expect(toSpotifyPlayerUrl("https://open.spotify.com/show/7AvMPYelGsxkqCz3MvXll3?si=abc")).toBe(
+      "https://open.spotify.com/embed/show/7AvMPYelGsxkqCz3MvXll3?utm_source=generator&theme=0"
+    );
+  });
+  it("link que não é do Spotify não vira tocador", () => {
+    expect(toSpotifyPlayerUrl("https://example.com/show/1")).toBe(null);
   });
 });

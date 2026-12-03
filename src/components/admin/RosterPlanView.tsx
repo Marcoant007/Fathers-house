@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Eye, Star, Users } from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, Clock, Star, Users } from "lucide-react";
 import { cn } from "cn";
 import { describeSlot, monthLabel } from "@/lib/roster-period";
 import { blockKey, dayKey, priorityBlocks } from "@/lib/roster-priority";
@@ -167,51 +167,59 @@ export function RosterPlanView({
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="previa-titulo">
-      <div className="flex flex-col gap-4 rounded-3xl bg-card p-5 shadow-sm">
-        <div className="flex flex-wrap items-start gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent/15">
-            {published ? (
-              <CheckCircle2 size={18} strokeWidth={2} aria-hidden="true" />
-            ) : (
-              <Eye size={18} strokeWidth={2} aria-hidden="true" />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 id="previa-titulo" className="flex flex-wrap items-center gap-2 text-lg font-extrabold">
+          Escala · {ministry.name}
+          <span
+            className={cn(
+              "rounded-full px-2.5 py-0.5 text-xs font-extrabold",
+              published ? "bg-accent text-on-accent" : "bg-card text-soft shadow-sm"
             )}
+          >
+            {published ? "Publicada" : "Rascunho"}
           </span>
-          <div className="flex min-w-60 flex-1 flex-col gap-0.5">
-            <h3 id="previa-titulo" className="flex flex-wrap items-center gap-2 font-extrabold">
-              Escala · {ministry.name}
-              <span
-                className={cn(
-                  "rounded-full px-2.5 py-0.5 text-xs font-extrabold",
-                  published ? "bg-accent text-on-accent" : "bg-sand text-soft"
-                )}
-              >
-                {published ? "Publicada" : "Rascunho"}
-              </span>
-            </h3>
-            <p className="text-sm text-soft">
-              {published ? (
-                <>
-                  Publicada em {publishedLabel}
-                  {plan.publication?.publishedBy ? ` por ${plan.publication.publishedBy.name}` : ""}. A equipe vê as
-                  próprias datas no link do mês; o que você mudar aqui aparece na hora pra ela.
-                </>
-              ) : (
-                <>
-                  Escolha um culto ou evento na lista e escale ao lado: clique em “Escalar” ou arraste o nome. Pode
-                  escalar quantas pessoas quiser, e a função você digita na hora. É um rascunho: a equipe só vê depois
-                  que você clicar em “Publicar escala”.
-                </>
-              )}
-            </p>
-          </div>
-        </div>
-        {open && !published ? (
-          <p className="flex items-start gap-2 rounded-2xl bg-sand px-4 py-3 text-sm">
-            <AlertTriangle size={16} strokeWidth={2} aria-hidden="true" className="mt-0.5 shrink-0" />
-            As respostas ainda podem chegar até {deadline}. Dá pra montar já, mas confira de novo depois do prazo.
+        </h3>
+        {open ? (
+          <p className="inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-xs font-bold text-soft shadow-sm">
+            <Clock size={14} strokeWidth={2} aria-hidden="true" /> Respostas chegando até {deadline}
           </p>
         ) : null}
-        <div className="flex flex-wrap items-center gap-2">
+      </div>
+
+      {plan.priority ? (
+        <p className="flex items-start gap-2 rounded-2xl bg-accent/15 px-4 py-3 text-sm">
+          <Star size={16} strokeWidth={2.25} aria-hidden="true" className="mt-0.5 shrink-0" />
+          <span>
+            <b>{ministry.name} monta primeiro.</b> Quem você escalar aqui fica bloqueado nos outros ministérios no mesmo dia.
+          </span>
+        </p>
+      ) : waitingFor.length > 0 ? (
+        <p role="status" className="flex items-start gap-2 rounded-2xl border-2 border-warning bg-card px-4 py-3 text-sm">
+          <AlertTriangle size={16} strokeWidth={2.25} aria-hidden="true" className="mt-0.5 shrink-0 text-warning" />
+          <span>
+            <b>Espere {listNames(waitingFor)} publicar antes.</b> Quem estiver lá num dia não pode servir aqui no mesmo dia.
+          </span>
+        </p>
+      ) : doneAhead.length > 0 ? (
+        <p className="flex items-start gap-2 rounded-2xl bg-sand px-4 py-3 text-sm">
+          <CheckCircle2 size={16} strokeWidth={2.25} aria-hidden="true" className="mt-0.5 shrink-0" />
+          <span>
+            <b>{listNames(doneAhead)} já publicou.</b> Quem está lá aparece bloqueado nos mesmos dias.
+          </span>
+        </p>
+      ) : null}
+
+      {/* Três passos, um bloco cada: montar → publicar → avisar no grupo. */}
+      <div className="grid gap-4 md:grid-cols-3">
+        <StepCard
+          step={1}
+          title="Montar"
+          text={
+            open
+              ? "Escale clicando em “Escalar” ou arrastando o nome. Depois do prazo, confira de novo."
+              : "Escale clicando em “Escalar” ou arrastando o nome. Ou deixe o sistema sugerir."
+          }
+        >
           <SuggestRosterDialog
             periodId={period.id}
             ministryId={ministry.id}
@@ -223,11 +231,21 @@ export function RosterPlanView({
                 : [{ key: "", label: "Pessoas por culto", value: plan.perService || 2 }]
             }
           />
-          <CopyRosterButton
-            text={whatsapp}
-            disabled={assignments.length === 0}
-            linkPath={published ? `/escala/${period.month}` : undefined}
-          />
+          {assignments.length > 0 ? <ClearRosterButton periodId={period.id} ministryId={ministry.id} /> : null}
+        </StepCard>
+
+        <StepCard
+          step={2}
+          title={published ? "Publicada" : "Publicar"}
+          done={published}
+          text={
+            published
+              ? `Em ${publishedLabel}${plan.publication?.publishedBy ? ` por ${plan.publication.publishedBy.name.split(" ")[0]}` : ""}. Cada um vê as próprias datas no link do mês.`
+              : assignments.length === 0
+                ? "Escale alguém primeiro. Depois, a equipe vê as próprias datas no link do mês."
+                : "A equipe passa a ver as próprias datas no link do mês."
+          }
+        >
           <PublishRosterButton
             periodId={period.id}
             ministryId={ministry.id}
@@ -235,34 +253,26 @@ export function RosterPlanView({
             published={published}
             disabled={!published && assignments.length === 0}
           />
-          {assignments.length > 0 ? <ClearRosterButton periodId={period.id} ministryId={ministry.id} /> : null}
-        </div>
-      </div>
+        </StepCard>
 
-      {plan.priority ? (
-        <p className="flex items-start gap-2 rounded-2xl bg-accent/15 px-4 py-3 text-sm">
-          <Star size={16} strokeWidth={2.25} aria-hidden="true" className="mt-0.5 shrink-0" />
-          <span>
-            <b>{ministry.name} tem prioridade na escala: monte primeiro.</b> Quem você escalar aqui num dia fica
-            bloqueado nos outros ministérios no mesmo dia.
-          </span>
-        </p>
-      ) : waitingFor.length > 0 ? (
-        <p role="status" className="flex items-start gap-2 rounded-2xl border-2 border-warning bg-card px-4 py-3 text-sm">
-          <AlertTriangle size={16} strokeWidth={2.25} aria-hidden="true" className="mt-0.5 shrink-0 text-warning" />
-          <span>
-            <b>Espere {listNames(waitingFor)} publicar a escala antes.</b> {listNames(waitingFor)} tem prioridade: quem
-            for escalado lá num dia não pode servir aqui no mesmo dia, e pode sair daqui.
-          </span>
-        </p>
-      ) : doneAhead.length > 0 ? (
-        <p className="flex items-start gap-2 rounded-2xl bg-sand px-4 py-3 text-sm">
-          <CheckCircle2 size={16} strokeWidth={2.25} aria-hidden="true" className="mt-0.5 shrink-0" />
-          <span>
-            {listNames(doneAhead)} já publicou a escala. Quem está escalado lá aparece bloqueado nos mesmos dias.
-          </span>
-        </p>
-      ) : null}
+        <StepCard
+          step={3}
+          title="Avisar no grupo"
+          text={
+            assignments.length === 0
+              ? "Quando tiver gente escalada, copia a escala pronta pro WhatsApp."
+              : published
+                ? "Copia a escala pronta, já com o link pra cada um ver as datas."
+                : "Copia a escala pronta pra colar no grupo do ministério."
+          }
+        >
+          <CopyRosterButton
+            text={whatsapp}
+            disabled={assignments.length === 0}
+            linkPath={published ? `/escala/${period.month}` : undefined}
+          />
+        </StepCard>
+      </div>
 
       <RosterBoard
         ministry={ministry}
@@ -305,5 +315,38 @@ export function RosterPlanView({
         </ul>
       </details>
     </section>
+  );
+}
+
+/** Um passo da escala (montar / publicar / avisar): número, título, uma frase e o botão. */
+function StepCard({
+  step,
+  title,
+  text,
+  done = false,
+  children,
+}: {
+  step: number;
+  title: string;
+  text: string;
+  done?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-3 rounded-3xl bg-card p-5 shadow-sm">
+      <h4 className="flex items-center gap-2.5 font-extrabold">
+        <span
+          className={cn(
+            "flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-black",
+            done ? "bg-accent text-on-accent" : "bg-ink text-paper"
+          )}
+        >
+          {done ? <Check size={14} strokeWidth={3} aria-hidden="true" /> : step}
+        </span>
+        {title}
+      </h4>
+      <p className="text-sm text-soft">{text}</p>
+      <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">{children}</div>
+    </div>
   );
 }

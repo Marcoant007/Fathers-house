@@ -23,6 +23,7 @@ import {
 import { formatEventRange, formatRelative } from "@/lib/format";
 import { Panel } from "@/components/admin/Panel";
 import { RegistrationRowActions } from "@/components/admin/RegistrationRowActions";
+import { RegistrationShareCard } from "@/components/admin/RegistrationShareCard";
 
 export const metadata: Metadata = { title: "Inscritos" };
 
@@ -77,7 +78,8 @@ export default async function InscritosPage({
   const present = confirmed.filter((r) => r.checkedInAt).reduce((sum, r) => sum + r.partySize, 0);
   const firstTimers = confirmed.filter((r) => r.firstTime).length;
   const left = spotsLeft(event.capacity, people);
-  const state = STATE_LABELS[registrationState(event, people)];
+  const stateKey = registrationState(event, people);
+  const state = STATE_LABELS[stateKey];
 
   const filters = (Object.keys(FILTER_LABELS) as RegistrationFilter[]).filter(
     (f) => event.askFirstTime || (f !== "primeira-vez" && f !== "ja-frequenta")
@@ -146,6 +148,15 @@ export default async function InscritosPage({
           </Link>
         ) : null}
       </div>
+
+      <RegistrationShareCard
+        path={event.registrationMode === "INTERNAL" ? `/agenda/${event.slug}/inscricao` : `/agenda/${event.slug}`}
+        title={event.title}
+        when={formatEventRange(event.startsAt, event.endsAt)}
+        location={event.location}
+        limited={event.capacity !== null}
+        open={stateKey === "open"}
+      />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="inscrições" value={confirmed.length} />

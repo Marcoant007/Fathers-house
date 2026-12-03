@@ -3,10 +3,11 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Copy, Eraser, EyeOff, LoaderCircle, Send, Sparkles } from "lucide-react";
+import { Eraser, EyeOff, LoaderCircle, Send, Sparkles } from "lucide-react";
 import { fieldInputClass } from "@/components/admin/FormField";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { clearRoster, setRosterPublished, suggestRosterAction } from "@/lib/actions/roster-assignments";
+import { WhatsAppIcon, whatsappButtonClass } from "@/components/icons/WhatsAppIcon";
 
 // Botões do topo do "Montar escala" (sugerir, copiar, limpar) e o jeito comum
 // de chamar uma ação e recarregar a página. O quadro fica em RosterBoard.
@@ -46,9 +47,9 @@ export function CopyRosterButton({ text, disabled, linkPath }: { text: string; d
           toast.error("Não deu pra copiar. Tente de novo.");
         }
       }}
-      className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-line px-5 text-sm font-extrabold hover:border-ink disabled:opacity-40"
+      className={whatsappButtonClass}
     >
-      <Copy size={16} strokeWidth={2} aria-hidden="true" /> Copiar escala pro WhatsApp
+      <WhatsAppIcon /> Copiar escala pro WhatsApp
     </button>
   );
 }

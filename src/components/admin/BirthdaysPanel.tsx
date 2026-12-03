@@ -1,7 +1,8 @@
-import { Cake, MessageCircle } from "lucide-react";
+import { Cake } from "lucide-react";
 import { cn } from "cn";
 import { Panel } from "@/components/admin/Panel";
 import type { UpcomingBirthday } from "@/lib/queries/volunteers";
+import { WhatsAppIcon, whatsappButtonClass } from "@/components/icons/WhatsAppIcon";
 
 const firstName = (name: string) => name.trim().split(/\s+/)[0];
 
@@ -71,9 +72,9 @@ export function BirthdaysPanel({ people, showMinistries }: { people: UpcomingBir
                     target="_blank"
                     rel="noreferrer"
                     aria-label={`Mandar parabéns para ${person.name} no WhatsApp`}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-full bg-accent px-4 text-sm font-extrabold whitespace-nowrap text-on-accent"
+                    className={whatsappButtonClass}
                   >
-                    <MessageCircle size={16} strokeWidth={2} aria-hidden="true" />
+                    <WhatsAppIcon />
                     Mandar parabéns
                   </a>
                 ) : isToday ? (

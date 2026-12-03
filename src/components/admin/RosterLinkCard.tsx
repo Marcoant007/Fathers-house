@@ -3,9 +3,10 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Copy, ExternalLink, Link2, LoaderCircle, MessageCircle, RefreshCw } from "lucide-react";
+import { Copy, ExternalLink, Link2, LoaderCircle, RefreshCw } from "lucide-react";
 import { fieldInputClass } from "@/components/admin/FormField";
 import { syncRosterSlots, updateRosterDeadline } from "@/lib/actions/roster-periods";
+import { WhatsAppIcon, whatsappButtonClass } from "@/components/icons/WhatsAppIcon";
 
 /** Link público do mês + mensagem pronta pros grupos + prazo (admin muda). */
 export function RosterLinkCard({
@@ -69,9 +70,9 @@ export function RosterLinkCard({
         <button
           type="button"
           onClick={() => copy(message(), "Mensagem copiada! É só colar no grupo.")}
-          className="inline-flex min-h-11 items-center gap-2 rounded-full bg-accent px-5 text-sm font-extrabold text-on-accent"
+          className={whatsappButtonClass}
         >
-          <MessageCircle size={16} strokeWidth={2} aria-hidden="true" /> Copiar mensagem pro WhatsApp
+          <WhatsAppIcon /> Copiar mensagem pro WhatsApp
         </button>
         <button
           type="button"

@@ -35,3 +35,17 @@ export function toSpotifyEmbedUrl(url: string): string | null {
     return null;
   }
 }
+
+/**
+ * Tocador do Spotify com o tema escuro (combina com o bloco preto do site).
+ * Ignora o "?si=…" de compartilhamento do link original.
+ */
+export function toSpotifyPlayerUrl(url: string): string | null {
+  const embed = toSpotifyEmbedUrl(url);
+  if (!embed) return null;
+  const u = new URL(embed);
+  u.search = "";
+  u.searchParams.set("utm_source", "generator");
+  u.searchParams.set("theme", "0");
+  return u.toString();
+}

@@ -8,6 +8,7 @@ import { NoticeCard } from "@/components/site/NoticeCard";
 import { AboutBlock } from "@/components/site/AboutBlock";
 import { MinistryChip } from "@/components/site/MinistryChip";
 import { VisitBlock } from "@/components/site/VisitBlock";
+import { PodcastBlock } from "@/components/site/PodcastBlock";
 import { GivingSection } from "@/components/site/GivingSection";
 import { getServices } from "@/lib/queries/services";
 import { getTickerEvents, getUpcomingEvents } from "@/lib/queries/events";
@@ -81,6 +82,12 @@ export default async function Home() {
           <p className="text-soft">Nenhum aviso no ar por enquanto.</p>
         )}
       </section>
+
+      {settings.spotify ? (
+        <section id="podcast" className="scroll-mt-6 pt-12 md:pt-28">
+          <PodcastBlock spotifyUrl={settings.spotify} />
+        </section>
+      ) : null}
 
       <section className="pt-12 md:pt-28">
         <AboutBlock
