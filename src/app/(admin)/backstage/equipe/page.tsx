@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { UserPlus, Settings } from "lucide-react";
+import { Hourglass, MonitorSmartphone, Settings, UserCog, UserPlus, Users } from "lucide-react";
 import { getActor, hasRole } from "@/lib/auth-and-audit";
 import { getStaffMembers } from "@/lib/queries/staff";
 import { getMinistries } from "@/lib/queries/ministries";
 import { getSiteSettings } from "@/lib/queries/site-settings";
 import { Panel } from "@/components/admin/Panel";
+import { PageHeader } from "@/components/admin/ui/PageHeader";
+import { StatCard, StatStrip } from "@/components/admin/ui/StatCard";
+import { HowItWorks } from "@/components/admin/ui/HowItWorks";
 import { InviteMemberDialog } from "@/components/admin/InviteMemberDialog";
 import { StaffRolesDialog } from "@/components/admin/StaffRolesDialog";
 import { ToggleActiveButton } from "@/components/admin/ToggleActiveButton";
@@ -28,6 +31,12 @@ export default async function EquipePage() {
     getSiteSettings(),
   ]);
 
+  const active = members.filter((m) => m.active);
+  const inactive = members.length - active.length;
+  const editors = active.filter((m) => m.roles.some((r) => r.role === "ADMIN" || r.role === "MIDIA")).length;
+  const leaders = active.filter((m) => m.roles.some((r) => r.role === "LIDER")).length;
+  const noRole = active.filter((m) => m.roles.length === 0).length;
+
   return (
     <div className="flex flex-col gap-6">
       <Suspense fallback={null}>
@@ -36,10 +45,7 @@ export default async function EquipePage() {
         />
       </Suspense>
 
-      <PanelTokenCard setAt={settings.panelAccessTokenSetAt} />
-
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-extrabold">Equipe</h1>
+      <PageHeader title="Equipe" subtitle="Quem entra no painel e o que cada um vê">
         <InviteMemberDialog
           ministries={ministries}
           trigger={
@@ -47,11 +53,24 @@ export default async function EquipePage() {
               <UserPlus size={18} strokeWidth={2} aria-hidden="true" /> Convidar
             </span>
           }
-          triggerClassName="rounded-full bg-ink px-6 py-3 text-[15px] font-extrabold text-paper"
+          triggerClassName="inline-flex min-h-11 items-center rounded-full bg-ink px-5 text-[15px] font-extrabold text-paper"
         />
-      </div>
+      </PageHeader>
 
-      <Panel className="p-0">
+      <StatStrip>
+        <StatCard tone="green" icon={Users} value={active.length} label={active.length === 1 ? "pessoa com acesso" : "pessoas com acesso"} hint={inactive ? `${inactive} desativada${inactive === 1 ? "" : "s"}` : undefined} />
+        <StatCard tone="teal" icon={MonitorSmartphone} value={editors} label="Admin ou Mídia" hint="cuidam do site" />
+        <StatCard tone="blue" icon={UserCog} value={leaders} label={leaders === 1 ? "líder de ministério" : "líderes de ministério"} />
+        <StatCard
+          tone={noRole ? "amber" : "neutral"}
+          icon={Hourglass}
+          value={noRole}
+          label="esperando papel"
+          hint={noRole ? "entraram, mas ainda não veem nada" : "ninguém esperando ✓"}
+        />
+      </StatStrip>
+
+      <Panel className="overflow-x-auto p-0">
         {members.length === 0 ? (
           <p className="p-8 text-soft">Nenhuma pessoa na equipe ainda.</p>
         ) : (
@@ -117,22 +136,24 @@ export default async function EquipePage() {
         )}
       </Panel>
 
-      <Panel className="flex flex-col gap-4">
-        <h2 className="text-lg font-extrabold">O que cada papel vê no painel</h2>
-        <dl className="grid grid-cols-1 gap-4 text-[15px] md:grid-cols-3">
+      <PanelTokenCard setAt={settings.panelAccessTokenSetAt} />
+
+      <HowItWorks title="O que cada papel vê no painel?">
+        <dl className="grid grid-cols-1 gap-3 md:grid-cols-3">
           {PROFILES.map((profile) => (
             <div key={profile.role} className="flex flex-col gap-1.5 rounded-xl bg-sand p-4">
-              <dt className="font-extrabold">{profile.role}</dt>
-              <dd className="text-soft">{profile.text}</dd>
+              <dt className="font-extrabold text-ink">{profile.role}</dt>
+              <dd>{profile.text}</dd>
             </div>
           ))}
         </dl>
-        <p className="text-sm text-soft">
+        <p>
           Uma pessoa pode ter mais de um papel. Atenção: “Mídia” (o papel que cuida do site e quase tudo do painel) é
           diferente de “Líder · Midia” (líder só da equipe de voluntários da mídia). Quem coordena a mídia normalmente
           recebe os dois.
         </p>
-      </Panel>
+        <p>Quem entra sem papel nenhum vê só uma tela de “aguardando acesso” até você dar um papel.</p>
+      </HowItWorks>
     </div>
   );
 }

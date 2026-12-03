@@ -90,7 +90,15 @@ describe("registrationHref", () => {
 });
 
 describe("registrationSchema", () => {
-  const valid = { name: "Maria Souza", phone: "(27) 99999-0000", partySize: "2", firstTime: "sim", consent: "on", source: "qr" };
+  const valid = {
+    name: "Maria Souza",
+    phone: "(27) 99999-0000",
+    partySize: "2",
+    firstTime: "sim",
+    consent: "on",
+    source: "qr",
+    companions: ["João Souza"],
+  };
 
   it("normaliza o WhatsApp e converte os extras", () => {
     const r = registrationSchema.safeParse(valid);
@@ -105,6 +113,21 @@ describe("registrationSchema", () => {
   it("exige consentimento e WhatsApp válido", () => {
     expect(registrationSchema.safeParse({ ...valid, consent: "" }).success).toBe(false);
     expect(registrationSchema.safeParse({ ...valid, phone: "123" }).success).toBe(false);
+  });
+
+  it("pede o nome de cada acompanhante (2 pessoas = 1 nome)", () => {
+    const missing = registrationSchema.safeParse({ ...valid, companions: [] });
+    expect(missing.success).toBe(false);
+    expect(!missing.success && String(missing.error.issues[0].path[0])).toBe("companion2");
+    const blank = registrationSchema.safeParse({ ...valid, partySize: "3", companions: ["João", " "] });
+    expect(!blank.success && String(blank.error.issues[0].path[0])).toBe("companion3");
+    const ok = registrationSchema.safeParse({ ...valid, companions: ["  João Souza  "] });
+    expect(ok.success && ok.data.companions).toEqual(["João Souza"]);
+  });
+
+  it("só eu: não pede acompanhante e ignora nome a mais", () => {
+    const r = registrationSchema.safeParse({ ...valid, partySize: "1", companions: ["sobrou"] });
+    expect(r.success && r.data.companions).toEqual([]);
   });
 
   it("origem desconhecida vira 'site'", () => {
@@ -156,6 +179,11 @@ describe("filterRegistrations / countByFilter", () => {
     expect(ids(filterRegistrations(list, "todos", "  ANA "))).toEqual(["3"]);
     expect(ids(filterRegistrations(list, "todos", "(27) 98874"))).toEqual(["1"]);
     expect(ids(filterRegistrations(list, "primeira-vez", "maria"))).toEqual([]);
+  });
+
+  it("busca também pelo nome de quem vem junto", () => {
+    const withCompanion = [{ ...list[1], companions: ["Bárbara Souza"] }];
+    expect(ids(filterRegistrations(withCompanion, "todos", "barbara"))).toEqual(["2"]);
   });
 
   it("conta cada filtro respeitando a busca", () => {

@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Copy, ExternalLink, Link2, LoaderCircle, RefreshCw } from "lucide-react";
+import { ChevronDown, Copy, ExternalLink, Link2, LoaderCircle, RefreshCw, Settings2 } from "lucide-react";
 import { fieldInputClass } from "@/components/admin/FormField";
 import { syncRosterSlots, updateRosterDeadline } from "@/lib/actions/roster-periods";
 import { WhatsAppIcon, whatsappButtonClass } from "@/components/icons/WhatsAppIcon";
@@ -17,6 +17,7 @@ export function RosterLinkCard({
   deadlineLabel,
   deadlineInput,
   canEdit,
+  extra,
 }: {
   periodId: string;
   month: string;
@@ -27,6 +28,8 @@ export function RosterLinkCard({
   /** "2026-11-25" */
   deadlineInput: string;
   canEdit: boolean;
+  /** Mais ações dentro de "Ajustes do mês" (ex.: apagar o mês). */
+  extra?: React.ReactNode;
 }) {
   const router = useRouter();
   const [deadline, setDeadline] = useState(deadlineInput);
@@ -47,30 +50,20 @@ export function RosterLinkCard({
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-3xl bg-card p-6 shadow-sm">
+    <div className="flex flex-col gap-4 rounded-3xl bg-card p-5 shadow-sm">
       <div className="flex flex-wrap items-center gap-3">
-        <span className="flex size-10 items-center justify-center rounded-full bg-accent/15">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-tint-green text-tint-green-ink">
           <Link2 size={18} strokeWidth={2} aria-hidden="true" />
         </span>
         <div className="flex min-w-0 flex-1 flex-col">
-          <p className="font-extrabold">Link pra mandar nos grupos</p>
+          <p className="font-extrabold">Link do mês pros voluntários</p>
           <p className="truncate text-sm text-soft">{path}</p>
         </div>
-        <span
-          className={
-            "rounded-full px-3 py-1 text-xs font-extrabold " +
-            (open ? "bg-accent/15 text-ink" : "bg-sand text-soft")
-          }
-        >
-          {open ? `Aberta até ${deadlineLabel}` : `Encerrada em ${deadlineLabel}`}
-        </span>
-      </div>
-
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
           onClick={() => copy(message(), "Mensagem copiada! É só colar no grupo.")}
-          className={whatsappButtonClass}
+          className={whatsappButtonClass.replace("whitespace-nowrap", "whitespace-normal") + " py-2 text-left"}
         >
           <WhatsAppIcon /> Copiar mensagem pro WhatsApp
         </button>
@@ -90,10 +83,17 @@ export function RosterLinkCard({
           <ExternalLink size={16} strokeWidth={2} aria-hidden="true" /> Ver como o voluntário vê
         </a>
       </div>
+      </div>
 
       {canEdit ? (
+        <details className="group border-t border-line pt-3">
+          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-extrabold text-soft hover:text-ink [&::-webkit-details-marker]:hidden">
+            <Settings2 size={16} strokeWidth={2} aria-hidden="true" /> Ajustes do mês (prazo {open ? `até ${deadlineLabel}` : "encerrado"})
+            <ChevronDown size={16} strokeWidth={2} aria-hidden="true" className="transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="mt-3 flex flex-col gap-4">
         <form
-          className="flex flex-wrap items-end gap-2 border-t border-line pt-4"
+          className="flex flex-wrap items-end gap-2"
           onSubmit={(e) => {
             e.preventDefault();
             startTransition(async () => {
@@ -128,8 +128,11 @@ export function RosterLinkCard({
             Mudar prazo
           </button>
         </form>
+        <SyncSlotsButton periodId={periodId} />
+        {extra}
+          </div>
+        </details>
       ) : null}
-      {canEdit ? <SyncSlotsButton periodId={periodId} /> : null}
     </div>
   );
 }
@@ -142,10 +145,9 @@ function SyncSlotsButton({ periodId }: { periodId: string }) {
   const [pending, startTransition] = useTransition();
 
   return (
-    <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
+    <div className="flex flex-wrap items-center gap-3">
       <p className="min-w-60 flex-1 text-sm text-soft">
-        Eventos publicados na Agenda já entram sozinhos. Mudou algo em <b className="text-ink">Cultos</b> depois de abrir o mês? Atualize a lista aqui.
-        Só mudam as datas que ainda não passaram, e quem já respondeu aparece com “?” nos itens novos.
+        Mudou algo em <b className="text-ink">Cultos</b> depois de abrir o mês? Atualize a lista (eventos da Agenda já entram sozinhos).
       </p>
       <button
         type="button"

@@ -100,6 +100,7 @@ export function isRegistrationFilter(value: unknown): value is RegistrationFilte
 
 type FilterableRegistration = {
   name: string;
+  companions?: string[];
   phone: string;
   status: string;
   firstTime: boolean | null;
@@ -134,6 +135,7 @@ function matchesSearch(r: FilterableRegistration, search: string): boolean {
   const term = plain(search);
   if (!term) return true;
   if (plain(r.name).includes(term)) return true;
+  if (r.companions?.some((c) => plain(c).includes(term))) return true;
   const digits = search.replace(/\D/g, "");
   return digits.length >= 3 && r.phone.includes(digits);
 }

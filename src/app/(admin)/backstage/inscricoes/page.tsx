@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Download, Users } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, ClipboardList, Download, Gauge, Users } from "lucide-react";
 import { getActor, isEditor } from "@/lib/auth-and-audit";
 import {
   currentMonth,
@@ -12,6 +12,9 @@ import {
 import { formatEventMoment } from "@/lib/format";
 import { RETENTION_DAYS } from "@/lib/registration-rules";
 import { Panel } from "@/components/admin/Panel";
+import { PageHeader } from "@/components/admin/ui/PageHeader";
+import { StatCard, StatStrip } from "@/components/admin/ui/StatCard";
+import { HowItWorks } from "@/components/admin/ui/HowItWorks";
 
 export const metadata: Metadata = { title: "Inscrições" };
 
@@ -31,26 +34,23 @@ export default async function InscricoesPage({ searchParams }: { searchParams: P
   const month = isMonth(mes) ? mes : currentMonth();
   await purgeExpiredRegistrations();
   const rows = await getRegistrationEventsForMonth(actor, month);
+  const totalRegistrations = rows.reduce((sum, r) => sum + r.registrations, 0);
+  const totalUnseen = rows.reduce((sum, r) => sum + r.unseen, 0);
+  const totalPeople = rows.reduce((sum, r) => sum + r.people, 0);
+  const almostFull = rows.filter((r) => r.event.capacity && r.people >= r.event.capacity * 0.8).length;
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-extrabold">Inscrições</h1>
-          <p className="text-[15px] text-soft">
-            Eventos com formulário do site. Os dados de quem se inscreveu são apagados {RETENTION_DAYS} dias depois
-            do evento.
-          </p>
-        </div>
+      <PageHeader title="Inscrições" subtitle="Eventos com formulário de inscrição do site">
         {rows.length > 0 ? (
           <a
             href={`/backstage/inscricoes/exportar?mes=${month}`}
-            className="flex items-center gap-2 rounded-full bg-ink px-6 py-3 text-[15px] font-extrabold text-paper"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ink px-5 text-[15px] font-extrabold text-paper"
           >
             <Download size={18} strokeWidth={2} aria-hidden="true" /> Baixar planilha do mês
           </a>
         ) : null}
-      </div>
+      </PageHeader>
 
       <nav aria-label="Mês" className="flex items-center gap-2">
         <Link
@@ -75,11 +75,29 @@ export default async function InscricoesPage({ searchParams }: { searchParams: P
         ) : null}
       </nav>
 
-      <Panel className="p-0">
+      <StatStrip>
+        <StatCard tone="blue" icon={CalendarDays} value={rows.length} label={rows.length === 1 ? "evento com inscrição" : "eventos com inscrição"} />
+        <StatCard
+          tone="green"
+          icon={ClipboardList}
+          value={totalRegistrations}
+          label={totalRegistrations === 1 ? "inscrição" : "inscrições"}
+          hint={totalUnseen > 0 ? `${totalUnseen} ${totalUnseen === 1 ? "nova" : "novas"} pra ver` : undefined}
+        />
+        <StatCard tone="teal" icon={Users} value={totalPeople} label="pessoas no total" hint="contando quem vem junto" />
+        <StatCard
+          tone={almostFull > 0 ? "amber" : "neutral"}
+          icon={Gauge}
+          value={almostFull}
+          label="quase lotados"
+          hint={almostFull > 0 ? "80% das vagas ou mais" : "nenhum perto de lotar"}
+        />
+      </StatStrip>
+
+      <Panel className="overflow-x-auto p-0">
         {rows.length === 0 ? (
           <p className="p-8 text-soft">
-            Nenhum evento com formulário de inscrição neste mês. Pra ativar, edite o evento e escolha
-            “Formulário do site” em Inscrições.
+            Nenhum evento com formulário de inscrição neste mês.
           </p>
         ) : (
           <table className="w-full text-left text-[15px]">
@@ -107,7 +125,7 @@ export default async function InscricoesPage({ searchParams }: { searchParams: P
                   <td className="px-6 py-4">
                     <span className="font-bold">{registrations}</span>
                     {unseen > 0 ? (
-                      <span className="ml-2 rounded-full bg-accent px-2.5 py-0.5 text-xs font-extrabold text-on-accent">
+                      <span className="ml-2 rounded-full bg-tint-green px-2.5 py-0.5 text-xs font-extrabold text-tint-green-ink">
                         {unseen} {unseen === 1 ? "nova" : "novas"}
                       </span>
                     ) : null}
@@ -132,6 +150,17 @@ export default async function InscricoesPage({ searchParams }: { searchParams: P
           </table>
         )}
       </Panel>
+
+      <HowItWorks>
+        <p>
+          Aqui aparecem os eventos do mês que usam o <b>formulário de inscrição do site</b>. Pra ativar num evento, abra o
+          evento em Eventos e escolha “Formulário do site” na parte Inscrições.
+        </p>
+        <p>
+          Os dados de quem se inscreveu são apagados sozinhos {RETENTION_DAYS} dias depois do evento (LGPD). Baixe a
+          planilha antes, se precisar guardar.
+        </p>
+      </HowItWorks>
     </div>
   );
 }

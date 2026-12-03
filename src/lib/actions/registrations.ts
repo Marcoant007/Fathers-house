@@ -41,6 +41,7 @@ export async function registerForEvent(slug: string, _prev: RegisterState, formD
     firstTime: event.askFirstTime ? (formData.get("firstTime") ?? "") : "",
     consent: formData.get("consent") ?? "",
     source: formData.get("source") ?? "site",
+    companions: event.askPartySize ? formData.getAll("companions").map(String) : [],
   });
   if (!parsed.success) {
     const fieldErrors: Record<string, string> = {};
@@ -75,6 +76,7 @@ export async function registerForEvent(slug: string, _prev: RegisterState, formD
       const fields = {
         name: data.name,
         partySize: data.partySize,
+        companions: data.companions,
         firstTime: data.firstTime,
         source: data.source,
         consentAt: new Date(),

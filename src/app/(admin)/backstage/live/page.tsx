@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
-import { ExternalLink, Pencil, Plus } from "lucide-react";
+import { CalendarClock, ExternalLink, History, Link2, Pencil, Plus, Radio } from "lucide-react";
 import { cn } from "cn";
 import { getActor, isEditor } from "@/lib/auth-and-audit";
 import { getLiveStreams } from "@/lib/queries/live";
@@ -11,6 +10,9 @@ import { deleteLiveStream } from "@/lib/actions/live";
 import { liveStatus, pickFeaturedLive, serviceSlots, type LiveStatus } from "@/lib/live-rules";
 import { formatEventMoment } from "@/lib/format";
 import { Panel } from "@/components/admin/Panel";
+import { PageHeader } from "@/components/admin/ui/PageHeader";
+import { StatCard, StatStrip } from "@/components/admin/ui/StatCard";
+import { HowItWorks } from "@/components/admin/ui/HowItWorks";
 import { LiveDialog } from "@/components/admin/LiveDialog";
 import { LiveChannelsForm } from "@/components/admin/LiveChannelsForm";
 import { DeleteButton } from "@/components/admin/DeleteButton";
@@ -26,6 +28,13 @@ const STATUS: Record<LiveStatus, { label: string; className: string }> = {
 };
 
 /** Hora da renderização (fora do corpo do componente, por causa da regra de pureza do React). */
+const SHORT: Record<LiveStatus, string> = {
+  "ao-vivo": "Ao vivo",
+  "em-breve": "Em breve",
+  agendada: "Agendada",
+  gravada: "Gravada",
+};
+
 function renderedAt() {
   return new Date();
 }
@@ -55,6 +64,10 @@ export default async function LivePage() {
   const [lives, services, settings] = await Promise.all([getLiveStreams(), getServices(), getSiteSettings()]);
   const featured = pickFeaturedLive(lives, now);
   const slots = serviceSlots(services, now);
+  const featuredStatus = featured ? liveStatus(featured, now) : null;
+  const upcoming = lives.filter((l) => ["agendada", "em-breve", "ao-vivo"].includes(liveStatus(l, now))).length;
+  const past = lives.length - upcoming;
+  const channels = [settings.youtube, settings.spotify].filter(Boolean).length;
 
   return (
     <div className="flex flex-col gap-8">
@@ -62,14 +75,7 @@ export default async function LivePage() {
         <SaveSuccessDialog messages={{ create: "Transmissão cadastrada!", update: "Transmissão atualizada!" }} />
       </Suspense>
 
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex max-w-2xl flex-col gap-1">
-          <h1 className="text-2xl font-extrabold">Live</h1>
-          <p className="text-[15px] text-soft">
-            Cadastre aqui a transmissão de cada culto, com o link do YouTube e, se tiver, do Spotify. O site escolhe
-            sozinho qual mostrar na página inicial.
-          </p>
-        </div>
+      <PageHeader title="Live" subtitle="A transmissão de cada culto, no site">
         <LiveDialog
           slots={slots}
           trigger={
@@ -77,38 +83,35 @@ export default async function LivePage() {
               <Plus size={18} strokeWidth={2} aria-hidden="true" /> Nova transmissão
             </span>
           }
-          triggerClassName="rounded-full bg-ink px-6 py-3 text-[15px] font-extrabold text-paper"
+          triggerClassName="inline-flex min-h-11 items-center rounded-full bg-ink px-5 text-[15px] font-extrabold text-paper"
         />
-      </div>
+      </PageHeader>
 
-      <Panel className="flex flex-col gap-3">
-        <p className="label-caps text-soft">Na página inicial agora</p>
-        {featured ? (
-          <div className="flex flex-wrap items-center gap-3">
-            <span
-              className={cn(
-                "rounded-full px-3 py-1 text-xs font-extrabold",
-                STATUS[liveStatus(featured, now)].className
-              )}
-            >
-              {STATUS[liveStatus(featured, now)].label}
-            </span>
-            <p className="text-lg font-extrabold">{featured.title}</p>
-            <p className="text-soft">{formatEventMoment(featured.startsAt)}</p>
-            <Link href="/" target="_blank" className="ml-auto text-sm font-extrabold underline">
-              Ver no site
-            </Link>
-          </div>
-        ) : (
-          <p className="text-soft">
-            Nenhuma transmissão aparece no site. Clique em “Nova transmissão” pra cadastrar a do próximo culto.
-          </p>
-        )}
-        <p className="text-sm text-soft">
-          Como o site escolhe: primeiro a que está ao vivo; senão, a que começa nas próximas 24 horas; senão, a
-          última que já aconteceu.
-        </p>
-      </Panel>
+      <StatStrip>
+        <StatCard
+          tone={featuredStatus === "ao-vivo" ? "red" : featured ? "green" : "amber"}
+          icon={Radio}
+          value={featuredStatus ? SHORT[featuredStatus] : "Nenhuma"}
+          label={featured ? featured.title : "na página inicial"}
+          hint={featured ? `Na Home agora · ${formatEventMoment(featured.startsAt)}` : "cadastre a do próximo culto"}
+        />
+        <StatCard
+          tone="teal"
+          icon={CalendarClock}
+          value={upcoming}
+          label={upcoming === 1 ? "agendada" : "agendadas"}
+          hint="ainda vão acontecer"
+        />
+        <StatCard tone="blue" icon={History} value={past} label={past === 1 ? "já aconteceu" : "já aconteceram"} />
+        <StatCard
+          tone={channels === 2 ? "green" : "amber"}
+          icon={Link2}
+          value={channels}
+          of="/2"
+          label="canais fixos preenchidos"
+          hint={channels === 2 ? "YouTube e Spotify ✓" : settings.youtube ? "falta o Spotify" : "falta o YouTube"}
+        />
+      </StatStrip>
 
       <Panel className="overflow-x-auto p-0">
         {lives.length === 0 ? (
@@ -184,14 +187,21 @@ export default async function LivePage() {
       </Panel>
 
       <Panel className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-lg font-extrabold">Canais da igreja</h2>
-          <p className="text-sm text-soft">
-            Os links fixos do canal. Aparecem no rodapé do site e no tira-dúvidas quando alguém pergunta da live.
-          </p>
-        </div>
+        <h2 className="text-lg font-extrabold">Canais da igreja</h2>
         <LiveChannelsForm youtube={settings.youtube} spotify={settings.spotify} />
       </Panel>
+
+      <HowItWorks>
+        <p>
+          Cadastre a transmissão de cada culto com o link do YouTube (e do Spotify, se tiver). O site escolhe sozinho
+          qual mostrar na página inicial: primeiro a que está <b>ao vivo</b>; senão, a que começa nas próximas 24 horas;
+          senão, a última que já aconteceu.
+        </p>
+        <p>
+          <b>Canais da igreja</b> são os links fixos: aparecem no rodapé do site, no bloco do podcast e no tira-dúvidas
+          quando alguém pergunta da live.
+        </p>
+      </HowItWorks>
     </div>
   );
 }

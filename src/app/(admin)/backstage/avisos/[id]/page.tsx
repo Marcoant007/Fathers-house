@@ -13,6 +13,7 @@ import { getAllCategories } from "@/lib/queries/categories";
 import { getMinistries } from "@/lib/queries/ministries";
 import { getEntityAuditLog } from "@/lib/queries/audit";
 import { approveAnnouncement, rejectAnnouncement, deleteAnnouncement } from "@/lib/actions/announcements";
+import { History, Pencil } from "lucide-react";
 
 export const metadata: Metadata = { title: "Editar aviso" };
 
@@ -74,6 +75,7 @@ export default async function EditarAvisoPage({ params }: { params: Promise<{ id
           {
             value: "detalhes",
             label: "Detalhes",
+            icon: <Pencil size={16} strokeWidth={2.25} aria-hidden="true" />,
             content: (
               <AnnouncementForm
                 announcement={announcement}
@@ -83,7 +85,12 @@ export default async function EditarAvisoPage({ params }: { params: Promise<{ id
               />
             ),
           },
-          { value: "historico", label: "Histórico", content: <AuditTimeline entries={auditLog} /> },
+          {
+            value: "historico",
+            label: "Histórico de alterações",
+            icon: <History size={16} strokeWidth={2.25} aria-hidden="true" />,
+            content: <AuditTimeline entries={auditLog} />,
+          },
         ]}
       />
     </div>

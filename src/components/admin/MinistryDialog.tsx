@@ -19,6 +19,8 @@ import { MINISTRY_ICONS, iconFromName } from "@/lib/ministry-icons";
 import { MinistryIcon } from "@/components/site/MinistryIcon";
 import { cn } from "cn";
 
+const CHECK_CLASS =
+  "flex min-h-11 cursor-pointer items-start gap-3 rounded-2xl border-2 border-line p-4 has-[:checked]:border-ink";
 const OPTION_CLASS =
   "flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border-2 border-line bg-card px-3 py-2 text-sm font-bold hover:border-ink has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-paper has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink has-[:focus-visible]:ring-offset-2";
 
@@ -80,6 +82,39 @@ export function MinistryDialog({
             />
           </FormField>
           <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 text-sm font-extrabold">Pra que serve esse ministério</legend>
+            <p className="-mt-1 text-sm text-soft">Pode marcar os dois. Kids, por exemplo, tem página e escala.</p>
+            <label className={CHECK_CLASS}>
+              <input
+                type="checkbox"
+                name="showOnSite"
+                defaultChecked={ministry?.showOnSite ?? true}
+                className="mt-0.5 size-5 shrink-0 accent-ink"
+              />
+              <span className="flex flex-col gap-0.5">
+                <span className="text-[15px] font-extrabold">Aparece no site</span>
+                <span className="text-sm text-soft">
+                  Ganha um cartão na página Ministérios e na página inicial, e o tira-dúvidas fala dele.
+                </span>
+              </span>
+            </label>
+            <label className={CHECK_CLASS}>
+              <input
+                type="checkbox"
+                name="hasRoster"
+                defaultChecked={ministry?.hasRoster ?? false}
+                className="mt-0.5 size-5 shrink-0 accent-ink"
+              />
+              <span className="flex flex-col gap-0.5">
+                <span className="text-[15px] font-extrabold">Tem equipe de voluntários com escala</span>
+                <span className="text-sm text-soft">
+                  Marque pra montar a equipe dele em Voluntários e Escala. Desmarcar não apaga ninguém nem escalas
+                  antigas.
+                </span>
+              </span>
+            </label>
+          </fieldset>
+          <fieldset className="flex flex-col gap-2">
             <legend className="mb-2 text-sm font-extrabold">Ícone</legend>
             <p className="-mt-1 text-sm text-soft">
               Aparece junto do nome no site. Deixe em “Automático” pra escolher pelo nome, ou clique em outro.
@@ -138,7 +173,7 @@ export function MinistryDialog({
               className={fieldInputClass() + " h-auto py-3"}
             />
           </FormField>
-          <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-2xl border-2 border-line p-4 has-[:checked]:border-ink">
+          <label className={CHECK_CLASS}>
             <input
               type="checkbox"
               name="rosterPriority"

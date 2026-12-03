@@ -36,3 +36,14 @@ export async function getFilteredAuditLog(filters: AuditFilters, limit = 100) {
 
   return prisma.auditLog.findMany({ where, orderBy: { createdAt: "desc" }, take: limit });
 }
+
+/** Números do topo da Auditoria: hoje, últimos 7 dias, dados sensíveis vistos e quem mexeu. */
+export async function getAuditStats(todayStart: Date, weekStart: Date) {
+  const [today, week, sensitive, actors] = await Promise.all([
+    prisma.auditLog.count({ where: { createdAt: { gte: todayStart } } }),
+    prisma.auditLog.count({ where: { createdAt: { gte: weekStart } } }),
+    prisma.auditLog.count({ where: { createdAt: { gte: weekStart }, action: "VIEW_SENSITIVE" } }),
+    prisma.auditLog.groupBy({ by: ["actorName"], where: { createdAt: { gte: weekStart } } }),
+  ]);
+  return { today, week, sensitive, actors: actors.length };
+}

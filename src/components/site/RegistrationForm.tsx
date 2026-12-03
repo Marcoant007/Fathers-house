@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
 import { CalendarPlus, CheckCircle2 } from "lucide-react";
 import { cn } from "cn";
@@ -47,6 +47,7 @@ export function RegistrationForm({
     undefined
   );
   const { formProps, fieldErrors } = useFormSubmit(state, formAction);
+  const [partySize, setPartySize] = useState(1);
 
   if (state?.ok) {
     return (
@@ -152,7 +153,8 @@ export function RegistrationForm({
           <select
             id="partySize"
             name="partySize"
-            defaultValue="1"
+            value={partySize}
+            onChange={(e) => setPartySize(Number(e.target.value) || 1)}
             aria-invalid={!!err?.partySize}
             className={inputClass(err?.partySize)}
           >
@@ -163,6 +165,35 @@ export function RegistrationForm({
             ))}
           </select>
           <FieldError id="partySize-error" message={err?.partySize} />
+          {partySize > 1 ? (
+            <fieldset className="mt-3 flex flex-col gap-4 rounded-2xl border-2 border-line bg-card p-5">
+              <legend className="px-1 text-[15px] font-extrabold">
+                {partySize === 2 ? "Quem vem com você?" : "Quem vem com você? (um nome em cada campo)"}
+              </legend>
+              <p className="-mt-1 text-sm text-soft">Pra organização saber quem são e preparar tudo certinho.</p>
+              {Array.from({ length: partySize - 1 }, (_, i) => i + 2).map((n) => {
+                const key = `companion${n}`;
+                return (
+                  <div key={key} className="flex flex-col gap-2">
+                    <label htmlFor={key} className="text-[15px] font-bold">
+                      Nome da {n}ª pessoa
+                    </label>
+                    <input
+                      id={key}
+                      name="companions"
+                      autoComplete="off"
+                      maxLength={120}
+                      required
+                      aria-invalid={!!err?.[key]}
+                      aria-describedby={err?.[key] ? `${key}-error` : undefined}
+                      className={inputClass(err?.[key])}
+                    />
+                    <FieldError id={`${key}-error`} message={err?.[key]} />
+                  </div>
+                );
+              })}
+            </fieldset>
+          ) : null}
         </div>
       ) : null}
 

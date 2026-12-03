@@ -10,6 +10,8 @@ export const ministrySchema = z.object({
   icon: z.enum(MINISTRY_ICON_KEYS, "Escolha um ícone da lista").optional().or(z.literal("")),
   sortOrder: z.coerce.number().int().default(0),
   rosterPriority: z.boolean().default(false),
+  showOnSite: z.boolean().default(true),
+  hasRoster: z.boolean().default(false),
 });
 
 export type MinistryFormValues = z.infer<typeof ministrySchema>;

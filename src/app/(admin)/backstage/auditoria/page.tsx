@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
 import { getActor, isEditor } from "@/lib/auth-and-audit";
-import { getFilteredAuditLog } from "@/lib/queries/audit";
+import { CalendarCheck, History, ShieldAlert, Users } from "lucide-react";
+import { getAuditStats, getFilteredAuditLog } from "@/lib/queries/audit";
+import { fromSaoPauloInput, toSaoPauloInput } from "@/lib/datetime";
 import { getStaffMembers } from "@/lib/queries/staff";
 import { Panel } from "@/components/admin/Panel";
+import { PageHeader } from "@/components/admin/ui/PageHeader";
+import { StatCard, StatStrip } from "@/components/admin/ui/StatCard";
+import { HowItWorks } from "@/components/admin/ui/HowItWorks";
 import { AuditTimeline } from "@/components/admin/AuditTimeline";
 import type { AuditAction, AuditEntity } from "@/generated/prisma/client";
 
@@ -54,6 +59,10 @@ function isAction(value: string): value is AuditAction {
   return (ACTION_VALUES as string[]).includes(value);
 }
 
+function renderedAt() {
+  return new Date();
+}
+
 export default async function AuditoriaPage({
   searchParams,
 }: {
@@ -69,16 +78,38 @@ export default async function AuditoriaPage({
     actorId: params.pessoa || undefined,
     entityType: params.tipo && isEntity(params.tipo) ? params.tipo : undefined,
     action: params.acao && isAction(params.acao) ? params.acao : undefined,
-    from: params.de ? new Date(`${params.de}T00:00:00`) : undefined,
-    to: params.ate ? new Date(`${params.ate}T23:59:59`) : undefined,
+    // Datas do filtro são dias de Brasília, não do servidor (que roda em UTC).
+    from: params.de ? (fromSaoPauloInput(`${params.de}T00:00`) ?? undefined) : undefined,
+    to: params.ate ? (fromSaoPauloInput(`${params.ate}T23:59`) ?? undefined) : undefined,
   };
 
   const hasFilters = Object.values(params).some(Boolean);
-  const [entries, members] = await Promise.all([getFilteredAuditLog(filters, 150), getStaffMembers()]);
+  const now = renderedAt();
+  const todayYmd = toSaoPauloInput(now).slice(0, 10);
+  const weekYmd = toSaoPauloInput(new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000)).slice(0, 10);
+  const [entries, members, stats] = await Promise.all([
+    getFilteredAuditLog(filters, 150),
+    getStaffMembers(),
+    getAuditStats(fromSaoPauloInput(`${todayYmd}T00:00`) ?? now, fromSaoPauloInput(`${weekYmd}T00:00`) ?? now),
+  ]);
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-extrabold">Auditoria</h1>
+      <PageHeader title="Auditoria" subtitle="Tudo o que foi feito no painel, e por quem" />
+
+      <StatStrip>
+        <StatCard tone="green" icon={CalendarCheck} value={stats.today} label={stats.today === 1 ? "ação hoje" : "ações hoje"} href={`/backstage/auditoria?de=${todayYmd}`} />
+        <StatCard tone="teal" icon={History} value={stats.week} label="nos últimos 7 dias" href={`/backstage/auditoria?de=${weekYmd}`} />
+        <StatCard tone="blue" icon={Users} value={stats.actors} label={stats.actors === 1 ? "pessoa mexeu" : "pessoas mexeram"} hint="nos últimos 7 dias" />
+        <StatCard
+          tone={stats.sensitive ? "amber" : "neutral"}
+          icon={ShieldAlert}
+          value={stats.sensitive}
+          label="dados sensíveis vistos"
+          hint="antecedentes · 7 dias"
+          href={`/backstage/auditoria?acao=VIEW_SENSITIVE&de=${weekYmd}`}
+        />
+      </StatStrip>
 
       <Panel>
         <form className="flex flex-wrap items-end gap-4" method="GET">
@@ -182,6 +213,14 @@ export default async function AuditoriaPage({
       <Panel>
         <AuditTimeline entries={entries} />
       </Panel>
+
+      <HowItWorks>
+        <p>
+          Cada criação, edição, aprovação, exclusão e cada vez que alguém abre um dado sensível (antecedentes) fica
+          registrado aqui com nome, papel e horário. O registro não pode ser apagado nem alterado, nem pelo Admin.
+        </p>
+        <p>Mostra as últimas 150 ações; use os filtros pra achar algo mais antigo.</p>
+      </HowItWorks>
     </div>
   );
 }

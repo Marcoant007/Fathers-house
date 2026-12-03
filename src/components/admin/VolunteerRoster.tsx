@@ -20,6 +20,8 @@ import { cn } from "cn";
 import { VolunteerDialog, type EditablePerson } from "@/components/admin/VolunteerDialog";
 import { promoteVolunteer } from "@/lib/actions/volunteers";
 import { WhatsAppIcon, whatsappButtonClass } from "@/components/icons/WhatsAppIcon";
+import { StatCard, StatStrip } from "@/components/admin/ui/StatCard";
+import { HowItWorks } from "@/components/admin/ui/HowItWorks";
 
 export type RosterPerson = EditablePerson & {
   name: string;
@@ -78,70 +80,63 @@ export function VolunteerRoster({ people, ...context }: RosterContext & { people
   const q = normalize(query.trim());
   const shown = q ? base.filter((p) => normalize(p.name).includes(q)) : base;
 
-  const filters: { value: Filter; label: string; count: number; icon: typeof Users; danger?: boolean }[] = [
-    { value: "team", label: "Na equipe", count: team.length, icon: Users },
-    { value: "interested", label: "Marcaram interesse", count: interested.length, icon: Sparkles },
-    { value: "pendingTerm", label: "Termo pendente", count: pendingTerm.length, icon: AlertTriangle, danger: true },
-    { value: "birthdays", label: "Aniversariantes do mês", count: birthdays.length, icon: Cake },
-  ];
+  const inMore = team.filter((p) => p.others.some((o) => !o.interested)).length;
+  const todayBirthdays = birthdays.filter((p) => p.birthday?.status === "today").length;
+  // Clicar no cartão já selecionado volta pra equipe toda.
+  const pick = (value: Filter) => () => setFilter(filter === value && value !== "team" ? "team" : value);
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-stretch gap-3" role="group" aria-label="Filtrar a lista">
-        {filters.map((f) => {
-          const Icon = f.icon;
-          const selected = filter === f.value;
-          return (
-            <button
-              key={f.value}
-              type="button"
-              aria-pressed={selected}
-              onClick={() => setFilter(f.value)}
-              className={cn(
-                "flex min-h-11 items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left",
-                selected ? "border-ink bg-card shadow-sm" : "border-transparent bg-card/60 hover:border-line"
-              )}
-            >
-              <span
-                className={cn(
-                  "flex size-10 items-center justify-center rounded-full",
-                  f.danger && f.count > 0 ? "bg-danger/10 text-danger" : "bg-accent/15 text-ink"
-                )}
-              >
-                <Icon size={18} strokeWidth={2} aria-hidden="true" />
-              </span>
-              <span className="flex flex-col leading-tight">
-                <span className={cn("text-xl font-extrabold", f.danger && f.count > 0 && "text-danger")}>{f.count}</span>
-                <span className="text-sm font-bold text-soft">{f.label}</span>
-              </span>
-            </button>
-          );
-        })}
+      <StatStrip>
+        <StatCard
+          tone="green"
+          icon={Users}
+          value={team.length}
+          label="na equipe"
+          hint={inMore > 0 ? `${inMore} ${inMore === 1 ? "serve" : "servem"} em outro ministério também` : undefined}
+          onClick={pick("team")}
+          selected={filter === "team"}
+        />
+        <StatCard
+          tone="teal"
+          icon={Sparkles}
+          value={interested.length}
+          label="querem entrar"
+          hint={interested.length > 0 ? "marcaram no formulário, falta conversar" : undefined}
+          onClick={pick("interested")}
+          selected={filter === "interested"}
+        />
+        <StatCard
+          tone="amber"
+          icon={Cake}
+          value={birthdays.length}
+          label="aniversariantes do mês"
+          hint={todayBirthdays > 0 ? `${todayBirthdays} hoje 🎉` : undefined}
+          onClick={pick("birthdays")}
+          selected={filter === "birthdays"}
+        />
+        <StatCard
+          tone={pendingTerm.length > 0 ? "red" : "blue"}
+          icon={AlertTriangle}
+          value={pendingTerm.length}
+          label="termo pendente"
+          hint={pendingTerm.length > 0 ? "ainda não assinaram o termo" : "todo mundo assinou ✓"}
+          onClick={pick("pendingTerm")}
+          selected={filter === "pendingTerm"}
+        />
+      </StatStrip>
 
-        <label className="ml-auto flex min-h-11 min-w-64 flex-1 items-center gap-2 self-center rounded-full border-2 border-line bg-card px-4 sm:max-w-sm">
-          <Search size={16} strokeWidth={2} aria-hidden="true" className="text-soft" />
-          <span className="sr-only">Buscar pelo nome</span>
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar pelo nome"
-            className="h-11 w-full bg-transparent text-[15px] outline-none placeholder:text-soft"
-          />
-        </label>
-      </div>
-
-      {filter === "interested" ? (
-        <p className="text-sm text-soft">
-          Escolheram {ministryName} no formulário de voluntariado, mas ainda não estão na equipe. Converse com a pessoa
-          antes de escalar.
-        </p>
-      ) : null}
-      {canSeeSensitive ? (
-        <p className="text-sm text-soft">
-          Antecedentes criminais ficam escondidos dentro de “Editar”: só aparecem quando você clica, e cada clique fica na Auditoria.
-        </p>
-      ) : null}
+      <label className="flex min-h-11 w-full items-center gap-2 rounded-full border-2 border-line bg-card px-4 sm:max-w-sm">
+        <Search size={16} strokeWidth={2} aria-hidden="true" className="text-soft" />
+        <span className="sr-only">Buscar pelo nome</span>
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Buscar pelo nome"
+          className="h-11 w-full bg-transparent text-[15px] outline-none placeholder:text-soft"
+        />
+      </label>
 
       <div className="overflow-hidden rounded-3xl bg-card shadow-sm">
         <div
@@ -172,6 +167,20 @@ export function VolunteerRoster({ people, ...context }: RosterContext & { people
           </ul>
         )}
       </div>
+
+      <HowItWorks>
+        <p>
+          Os cartões coloridos filtram a lista. <b>Querem entrar</b> são pessoas que escolheram {ministryName} no
+          formulário de voluntariado mas ainda não estão na equipe: converse com a pessoa antes de escalar.
+        </p>
+        <p>“Também serve em” mostra os outros ministérios da pessoa, pra você não sobrecarregar ninguém.</p>
+        {canSeeSensitive ? (
+          <p>
+            Antecedentes criminais ficam escondidos dentro de <b>Editar</b>: só aparecem quando você clica, e cada clique
+            fica registrado na Auditoria.
+          </p>
+        ) : null}
+      </HowItWorks>
     </div>
   );
 }
@@ -221,7 +230,7 @@ function PersonRow({ person, context }: { person: RosterPerson; context: RosterC
                 key={o.ministry}
                 className={cn(
                   "rounded-full px-3 py-1 text-xs font-extrabold",
-                  o.interested ? "border-2 border-dashed border-line text-soft" : "bg-accent/15 text-ink"
+                  o.interested ? "border-2 border-dashed border-line text-soft" : "bg-tint-teal text-tint-teal-ink"
                 )}
               >
                 {o.ministry}

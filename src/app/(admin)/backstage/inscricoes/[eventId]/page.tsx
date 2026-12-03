@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Download, ExternalLink, QrCode, Search } from "lucide-react";
+import { ClipboardList, Download, QrCode, Search, Sparkles, UserCheck, Users } from "lucide-react";
 import { cn } from "cn";
 import { getActor, isEditor } from "@/lib/auth-and-audit";
 import { prisma } from "@/lib/prisma";
@@ -23,7 +23,10 @@ import {
 import { formatEventRange, formatRelative } from "@/lib/format";
 import { Panel } from "@/components/admin/Panel";
 import { RegistrationRowActions } from "@/components/admin/RegistrationRowActions";
-import { RegistrationShareCard } from "@/components/admin/RegistrationShareCard";
+import { RegistrationShareButtons } from "@/components/admin/RegistrationShareButtons";
+import { PageHeader } from "@/components/admin/ui/PageHeader";
+import { StatCard, StatStrip } from "@/components/admin/ui/StatCard";
+import { HowItWorks } from "@/components/admin/ui/HowItWorks";
 
 export const metadata: Metadata = { title: "Inscritos" };
 
@@ -42,15 +45,6 @@ const FILTER_LABELS: Record<RegistrationFilter, string> = {
   faltam: "Ainda não chegaram",
   canceladas: "Canceladas",
 };
-
-function Stat({ label, value }: { label: string; value: string | number }) {
-  return (
-    <div className="flex flex-col gap-1 rounded-2xl bg-card px-5 py-4">
-      <span className="text-2xl font-black">{value}</span>
-      <span className="text-sm text-soft">{label}</span>
-    </div>
-  );
-}
 
 export default async function InscritosPage({
   params,
@@ -96,86 +90,100 @@ export default async function InscritosPage({
     return s ? `${basePath}?${s}` : basePath;
   };
 
+  const shareProps = {
+    path: event.registrationMode === "INTERNAL" ? `/agenda/${event.slug}/inscricao` : `/agenda/${event.slug}`,
+    title: event.title,
+    when: formatEventRange(event.startsAt, event.endsAt, event.hasEndTime),
+    location: event.location,
+    limited: event.capacity !== null,
+  };
+
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <Link href="/backstage/inscricoes" className="text-sm font-bold text-soft hover:text-ink">
-          ← Inscrições
-        </Link>
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-extrabold">{event.title}</h1>
-          <span className={cn("rounded-full px-3 py-1 text-xs font-extrabold", state.className)}>{state.label}</span>
-        </div>
-        <p className="text-[15px] text-soft">
-          {formatEventRange(event.startsAt, event.endsAt, event.hasEndTime)}
-          {event.ministry ? ` · ${event.ministry.name}` : ""}
-        </p>
-      </div>
-
-      <div className="flex flex-wrap gap-3">
-        <a
-          href={`/backstage/inscricoes/exportar?evento=${event.id}`}
-          className="flex min-h-11 items-center gap-2 rounded-full bg-ink px-5 text-[15px] font-extrabold text-paper"
-        >
-          <Download size={18} strokeWidth={2} aria-hidden="true" /> Baixar planilha
-        </a>
+      <PageHeader
+        back={{ href: "/backstage/inscricoes", label: "Inscrições" }}
+        title={
+          <span className="flex flex-wrap items-center gap-3">
+            {event.title}
+            <span className={cn("rounded-full px-3 py-1 text-xs font-extrabold", state.className)}>{state.label}</span>
+          </span>
+        }
+        subtitle={
+          <>
+            {formatEventRange(event.startsAt, event.endsAt, event.hasEndTime)}
+            {event.ministry ? ` · ${event.ministry.name}` : ""}
+          </>
+        }
+      >
+        <RegistrationShareButtons {...shareProps} />
         <a
           href={`/backstage/inscricoes/${event.id}/qrcode?formato=png`}
-          className="flex min-h-11 items-center gap-2 rounded-full border-2 border-ink px-5 text-[15px] font-extrabold"
+          className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-line bg-card px-5 text-sm font-extrabold hover:border-ink"
         >
-          <QrCode size={18} strokeWidth={2} aria-hidden="true" /> QR code (post/telão)
+          <QrCode size={16} strokeWidth={2} aria-hidden="true" /> QR code
         </a>
         <a
-          href={`/backstage/inscricoes/${event.id}/qrcode?formato=svg`}
-          className="flex min-h-11 items-center gap-2 rounded-full border-2 border-ink px-5 text-[15px] font-extrabold"
+          href={`/backstage/inscricoes/exportar?evento=${event.id}`}
+          className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ink px-5 text-sm font-extrabold text-paper"
         >
-          <QrCode size={18} strokeWidth={2} aria-hidden="true" /> QR code (impressão)
+          <Download size={16} strokeWidth={2} aria-hidden="true" /> Baixar planilha
         </a>
-        <a
-          href={`/agenda/${event.slug}/inscricao`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex min-h-11 items-center gap-2 px-3 text-[15px] font-extrabold text-soft hover:text-ink"
-        >
-          <ExternalLink size={18} strokeWidth={2} aria-hidden="true" /> Ver formulário
-        </a>
-        {isEditor(actor) ? (
-          <Link
-            href={`/backstage/eventos/${event.id}`}
-            className="flex min-h-11 items-center px-3 text-[15px] font-extrabold text-soft hover:text-ink"
-          >
-            Editar evento
-          </Link>
-        ) : null}
-      </div>
+      </PageHeader>
 
-      <RegistrationShareCard
-        path={event.registrationMode === "INTERNAL" ? `/agenda/${event.slug}/inscricao` : `/agenda/${event.slug}`}
-        title={event.title}
-        when={formatEventRange(event.startsAt, event.endsAt, event.hasEndTime)}
-        location={event.location}
-        limited={event.capacity !== null}
-        open={stateKey === "open"}
-      />
-
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="inscrições" value={confirmed.length} />
-        <Stat label={event.capacity ? `pessoas · ${left} vagas sobrando` : "pessoas (sem limite)"} value={people} />
-        <Stat label="presentes" value={present} />
-        <Stat label={event.askFirstTime ? "primeira vez" : "primeira vez (não perguntado)"} value={firstTimers} />
-      </div>
+      <StatStrip>
+        <StatCard
+          tone="green"
+          icon={ClipboardList}
+          value={confirmed.length}
+          label={confirmed.length === 1 ? "inscrição" : "inscrições"}
+          hint={newIds.size > 0 ? `${newIds.size} ${newIds.size === 1 ? "nova" : "novas"} desde a última visita` : undefined}
+          href={hrefFor("todos")}
+          selected={filter === "todos" && !search}
+        />
+        <StatCard
+          tone="teal"
+          icon={Users}
+          value={people}
+          of={event.capacity ? `/${event.capacity}` : undefined}
+          label={event.capacity ? "pessoas (vagas)" : "pessoas, sem limite"}
+          progress={event.capacity ? people / event.capacity : undefined}
+          hint={event.capacity ? `${left} ${left === 1 ? "vaga sobrando" : "vagas sobrando"}` : undefined}
+        />
+        <StatCard
+          tone="blue"
+          icon={UserCheck}
+          value={present}
+          label={present === 1 ? "pessoa já chegou" : "pessoas já chegaram"}
+          progress={people > 0 ? present / people : 0}
+          href={hrefFor("presentes")}
+          selected={filter === "presentes"}
+        />
+        {event.askFirstTime ? (
+          <StatCard
+            tone="amber"
+            icon={Sparkles}
+            value={firstTimers}
+            label="primeira vez"
+            hint={confirmed.length > 0 ? `${Math.round((100 * firstTimers) / confirmed.length)}% das inscrições` : undefined}
+            href={hrefFor("primeira-vez")}
+            selected={filter === "primeira-vez"}
+          />
+        ) : (
+          <StatCard tone="amber" icon={Sparkles} value="—" label="primeira vez (não perguntado)" />
+        )}
+      </StatStrip>
 
       {registrations.length > 0 ? (
         <div className="flex flex-col gap-4">
           <form action={basePath} className="flex flex-wrap items-end gap-3">
             {filter !== "todos" ? <input type="hidden" name="filtro" value={filter} /> : null}
             <label className="flex min-w-64 flex-1 flex-col gap-1 sm:max-w-md">
-              <span className="text-sm font-extrabold">Procurar pessoa</span>
+              <span className="sr-only">Procurar pessoa</span>
               <input
                 type="search"
                 name="busca"
                 defaultValue={search}
-                placeholder="Nome ou WhatsApp"
+                placeholder="Procurar nome ou WhatsApp"
                 className="min-h-11 rounded-xl border-2 border-line bg-card px-4 text-[15px] focus:border-ink focus:outline-none"
               />
             </label>
@@ -193,7 +201,6 @@ export default async function InscritosPage({
           </form>
 
           <nav aria-label="Filtrar inscritos" className="flex flex-col gap-2">
-            <span className="text-sm font-extrabold">Mostrar</span>
             <ul className="flex flex-wrap gap-2">
               {filters.map((f) => {
                 const active = f === filter;
@@ -204,14 +211,16 @@ export default async function InscritosPage({
                       aria-current={active ? "page" : undefined}
                       className={cn(
                         "flex min-h-11 items-center gap-2 rounded-full border-2 px-4 text-sm font-extrabold",
-                        active ? "border-ink bg-ink text-paper" : "border-line bg-card hover:border-ink"
+                        active
+                          ? "border-tint-teal-ink bg-tint-teal-ink text-paper"
+                          : "border-line bg-card hover:border-ink"
                       )}
                     >
                       {FILTER_LABELS[f]}
                       <span
                         className={cn(
                           "rounded-full px-2 py-0.5 text-xs",
-                          active ? "bg-paper/20 text-paper" : "bg-sand text-soft"
+                          active ? "bg-card text-ink" : "bg-tint-teal text-tint-teal-ink"
                         )}
                       >
                         {counts[f]}
@@ -227,7 +236,7 @@ export default async function InscritosPage({
 
       <Panel className="overflow-x-auto p-0">
         {registrations.length === 0 ? (
-          <p className="p-8 text-soft">Ninguém se inscreveu ainda. Divulgue o QR code!</p>
+          <p className="p-8 text-soft">Ninguém se inscreveu ainda. Mande o link no WhatsApp ou divulgue o QR code.</p>
         ) : shown.length === 0 ? (
           <div className="flex flex-col items-start gap-3 p-8">
             <p className="text-soft">
@@ -262,11 +271,16 @@ export default async function InscritosPage({
                     <td className="px-6 py-4 font-bold">
                       {r.name}
                       {newIds.has(r.id) && !cancelled ? (
-                        <span className="ml-2 rounded-full bg-accent px-2 py-0.5 text-xs font-extrabold text-on-accent">
+                        <span className="ml-2 rounded-full bg-tint-green px-2 py-0.5 text-xs font-extrabold text-tint-green-ink">
                           nova
                         </span>
                       ) : null}
                       {cancelled ? <span className="ml-2 text-xs font-extrabold text-danger">cancelada</span> : null}
+                      {r.companions.length > 0 ? (
+                        <span className="mt-1 block text-sm font-normal text-soft">
+                          Vem com: {r.companions.join(", ")}
+                        </span>
+                      ) : null}
                     </td>
                     <td className="px-6 py-4">
                       <a
@@ -280,7 +294,17 @@ export default async function InscritosPage({
                     </td>
                     {event.askPartySize ? <td className="px-6 py-4">{r.partySize}</td> : null}
                     {event.askFirstTime ? (
-                      <td className="px-6 py-4">{r.firstTime === null ? "—" : r.firstTime ? "Sim" : "Não"}</td>
+                      <td className="px-6 py-4">
+                        {r.firstTime ? (
+                          <span className="rounded-full bg-tint-amber px-2.5 py-1 text-xs font-extrabold whitespace-nowrap text-tint-amber-ink">
+                            1ª vez
+                          </span>
+                        ) : r.firstTime === false ? (
+                          <span className="text-sm text-soft">já participou</span>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
                     ) : null}
                     <td className="px-6 py-4 text-sm text-soft">
                       {formatRelative(r.createdAt)}
@@ -296,6 +320,35 @@ export default async function InscritosPage({
           </table>
         )}
       </Panel>
+
+      <HowItWorks>
+        <p>
+          <b>Mandar link no WhatsApp</b> abre o WhatsApp com a mensagem pronta (nome, data, local e link): é só escolher o
+          grupo. <b>QR code</b> baixa a imagem pra post ou telão; pra impressão em tamanho grande, use a{" "}
+          <a href={`/backstage/inscricoes/${event.id}/qrcode?formato=svg`} className="font-bold text-ink underline">
+            versão em alta qualidade (SVG)
+          </a>
+          .
+        </p>
+        <p>
+          Os cartões coloridos também filtram a lista. “Nova” marca quem se inscreveu desde a última vez que alguém abriu
+          esta tela. Quem veio pelo QR code aparece com “· QR”.
+        </p>
+        <p>
+          Na chegada, toque em <b>Marcar presença</b>. As inscrições (e os nomes de quem vem junto) são apagadas sozinhas
+          90 dias depois do evento.
+        </p>
+        <p className="flex flex-wrap gap-x-4 gap-y-1">
+          <a href={`/agenda/${event.slug}/inscricao`} target="_blank" rel="noopener noreferrer" className="font-bold text-ink underline">
+            Ver o formulário como o visitante vê
+          </a>
+          {isEditor(actor) ? (
+            <Link href={`/backstage/eventos/${event.id}`} className="font-bold text-ink underline">
+              Editar evento
+            </Link>
+          ) : null}
+        </p>
+      </HowItWorks>
     </div>
   );
 }

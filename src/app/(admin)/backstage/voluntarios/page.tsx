@@ -11,6 +11,7 @@ import { VolunteerRoster, type RosterPerson } from "@/components/admin/Volunteer
 import { VolunteerDialog } from "@/components/admin/VolunteerDialog";
 import { MinistryFunctionsDialog } from "@/components/admin/MinistryFunctionsDialog";
 import { ListChecks, UserPlus } from "lucide-react";
+import { PageHeader } from "@/components/admin/ui/PageHeader";
 
 export const metadata: Metadata = { title: "Voluntários" };
 
@@ -101,10 +102,35 @@ export default async function VoluntariosPage({ searchParams }: { searchParams: 
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-extrabold">Voluntários</h1>
-        <p className="text-soft">Quem serve em cada ministério e onde mais a pessoa já serve.</p>
-      </div>
+      <PageHeader
+        title="Voluntários"
+        subtitle={
+          <span className="inline-flex items-center gap-2">
+            <MinistryIcon ministry={current} size={16} /> Equipe de {current.name}
+          </span>
+        }
+      >
+        <MinistryFunctionsDialog
+          ministryId={current.id}
+          ministryName={current.name}
+          functions={functions.map((f) => ({ id: f.id, name: f.name, people: f._count.members }))}
+          trigger={
+            <>
+              <ListChecks size={18} strokeWidth={2} aria-hidden="true" /> Funções ({functions.length})
+            </>
+          }
+          triggerClassName="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-line bg-card px-5 text-[15px] font-extrabold text-ink hover:border-ink"
+        />
+        <VolunteerDialog
+          {...context}
+          trigger={
+            <>
+              <UserPlus size={18} strokeWidth={2} aria-hidden="true" /> Adicionar pessoa
+            </>
+          }
+          triggerClassName="inline-flex min-h-11 items-center gap-2 rounded-full bg-ink px-5 text-[15px] font-extrabold text-paper"
+        />
+      </PageHeader>
 
       {ministries.length > 1 ? (
         <nav aria-label="Escolha o ministério" className="flex flex-wrap gap-2">
@@ -141,33 +167,6 @@ export default async function VoluntariosPage({ searchParams }: { searchParams: 
           })}
         </nav>
       ) : null}
-
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="flex size-11 items-center justify-center rounded-full bg-accent text-on-accent">
-          <MinistryIcon ministry={current} size={20} />
-        </span>
-        <h2 className="mr-auto text-xl font-extrabold">Equipe de {current.name}</h2>
-        <MinistryFunctionsDialog
-          ministryId={current.id}
-          ministryName={current.name}
-          functions={functions.map((f) => ({ id: f.id, name: f.name, people: f._count.members }))}
-          trigger={
-            <>
-              <ListChecks size={18} strokeWidth={2} aria-hidden="true" /> Funções ({functions.length})
-            </>
-          }
-          triggerClassName="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-line bg-card px-5 text-[15px] font-extrabold text-ink hover:border-ink"
-        />
-        <VolunteerDialog
-          {...context}
-          trigger={
-            <>
-              <UserPlus size={18} strokeWidth={2} aria-hidden="true" /> Adicionar pessoa
-            </>
-          }
-          triggerClassName="inline-flex min-h-11 items-center gap-2 rounded-full bg-ink px-5 text-[15px] font-extrabold text-paper"
-        />
-      </div>
 
       <VolunteerRoster {...context} people={roster.map(toPerson)} />
     </div>

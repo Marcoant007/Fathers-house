@@ -1,21 +1,24 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarCheck, Check, ClipboardList, MessageSquareText, Table2 } from "lucide-react";
+import { CalendarCheck, Check, CheckCircle2, ClipboardList, Clock, MessageSquareText, Send, Table2, Users } from "lucide-react";
 import { cn } from "cn";
 import { getActor, isEditor } from "@/lib/auth-and-audit";
 import { getRosterMinistries } from "@/lib/queries/volunteers";
 import { getRosterPeriods, getRosterPlan, getRosterSlots, getTeamAvailability } from "@/lib/queries/roster";
 import { describeSlot, isPeriodOpen, monthLabel, monthName, selectableMonths } from "@/lib/roster-period";
 import { dateInputFromClosesAt } from "@/lib/registration-rules";
-import { MinistryIcon } from "@/components/site/MinistryIcon";
 import { MinistryPicker } from "@/components/admin/MinistryPicker";
 import { OpenRosterPeriodDialog } from "@/components/admin/OpenRosterPeriodDialog";
 import { RosterLinkCard } from "@/components/admin/RosterLinkCard";
 import { DeleteButton } from "@/components/admin/DeleteButton";
 import { deleteRosterPeriod } from "@/lib/actions/roster-periods";
 import { RosterPlanView, type PlanPersonRow } from "@/components/admin/RosterPlanView";
+import { PageHeader } from "@/components/admin/ui/PageHeader";
+import { StatCard, StatStrip } from "@/components/admin/ui/StatCard";
 
 export const metadata: Metadata = { title: "Escala" };
+
+const publishedFormatter = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
 
 const deadlineFormatter = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo",
@@ -52,18 +55,14 @@ export default async function EscalaPage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-extrabold">Escala</h1>
-          <p className="text-soft">Quem pode servir em cada culto e evento do mês, pela resposta do link, e a escala montada.</p>
-        </div>
+      <PageHeader title="Escala" subtitle="Quem pode servir e quem vai servir em cada culto">
         {isManager ? (
           <OpenRosterPeriodDialog
             months={openableMonths}
             triggerClassName="inline-flex min-h-11 items-center gap-2 rounded-full bg-ink px-5 text-[15px] font-extrabold text-paper disabled:opacity-40"
           />
         ) : null}
-      </div>
+      </PageHeader>
 
       {!period ? (
         <div className="flex flex-col items-start gap-3 rounded-3xl bg-card p-8 shadow-sm">
@@ -71,7 +70,7 @@ export default async function EscalaPage({ searchParams }: { searchParams: Promi
           <p className="text-lg font-extrabold">Nenhuma escala aberta ainda.</p>
           <p className="text-soft">
             {isManager
-              ? "Clique em “Abrir escala de um mês”. Antes, confira se todos os horários de culto estão em Cultos."
+              ? "Clique em “Abrir escala de um mês” (confira antes os horários em Cultos)."
               : "Quando o admin ou a Mídia abrirem a escala do mês, as respostas da sua equipe aparecem aqui."}
           </p>
         </div>
@@ -108,7 +107,7 @@ async function PeriodView({
   const [slots, team, plan] = await Promise.all([
     getRosterSlots(period.id),
     ministry ? getTeamAvailability(period.id, ministry.id) : Promise.resolve([]),
-    ministry && building ? getRosterPlan(period.id, ministry.id) : Promise.resolve(null),
+    ministry ? getRosterPlan(period.id, ministry.id) : Promise.resolve(null),
   ]);
   const open = isPeriodOpen(period);
   const deadline = deadlineFormatter.format(period.closesAt);
@@ -136,6 +135,10 @@ async function PeriodView({
     };
   });
   const answered = rows.filter((r) => r.answered).length;
+  const skippedSlots = new Set(plan?.skipped ?? []);
+  const servedSlots = slots.filter((s) => !skippedSlots.has(s.id));
+  const served = servedSlots.length;
+  const covered = new Set((plan?.here ?? []).map((a) => a.slotId).filter((id) => !skippedSlots.has(id))).size;
   const missing = rows.length - answered;
   // Culto incluído depois que a pessoa respondeu ("Atualizar cultos e eventos do mês" ou evento publicado): ela ainda não viu.
   const sawSlot = (row: (typeof rows)[number], column: (typeof columns)[number]) =>
@@ -172,21 +175,6 @@ async function PeriodView({
         </nav>
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-extrabold">Escala de {monthLabel(period.month)}</h2>
-        {isManager ? (
-          <DeleteButton
-            itemId={period.id}
-            itemTitle={`Escala de ${monthLabel(period.month)}`}
-            itemLabel="mês"
-            listHref="/backstage/escala"
-            deleteAction={deleteRosterPeriod}
-            variant="compact"
-            description={`Isso apaga o link e as ${period._count.responses} resposta(s) já recebidas. Não dá pra desfazer.`}
-          />
-        ) : null}
-      </div>
-
       <RosterLinkCard
         periodId={period.id}
         month={period.month}
@@ -195,6 +183,19 @@ async function PeriodView({
         deadlineLabel={deadline}
         deadlineInput={dateInputFromClosesAt(period.closesAt)}
         canEdit={isManager}
+        extra={
+          isManager ? (
+            <DeleteButton
+              itemId={period.id}
+              itemTitle={`Escala de ${monthLabel(period.month)}`}
+              itemLabel="mês"
+              listHref="/backstage/escala"
+              deleteAction={deleteRosterPeriod}
+              variant="compact"
+              description={`Isso apaga o link e as ${period._count.responses} resposta(s) já recebidas. Não dá pra desfazer.`}
+            />
+          ) : null
+        }
       />
 
       {ministries.length > 1 && ministry ? (
@@ -232,6 +233,55 @@ async function PeriodView({
         </nav>
       ) : null}
 
+      {ministry && rows.length > 0 ? (
+        <StatStrip>
+          <StatCard
+            tone="green"
+            icon={CheckCircle2}
+            value={answered}
+            of={`/${rows.length}`}
+            label="responderam"
+            progress={answered / rows.length}
+            href={`${base}&m=${ministry.id}&v=respostas`}
+            selected={!building}
+            action="ver respostas →"
+          />
+          <StatCard
+            tone={missing > 0 ? "amber" : "green"}
+            icon={Clock}
+            value={missing}
+            label="sem resposta"
+            hint={missing === 0 ? "todo mundo respondeu ✓" : open ? `Prazo: ${deadline}` : "entram como disponíveis em qualquer data"}
+          />
+          {plan ? (
+            <StatCard
+              tone="teal"
+              icon={Users}
+              value={covered}
+              of={`/${served}`}
+              label="cultos e eventos com gente escalada"
+              progress={served > 0 ? covered / served : 0}
+              href={`${base}&m=${ministry.id}`}
+              selected={building}
+              action="montar →"
+            />
+          ) : null}
+          {plan ? (
+            <StatCard
+              tone="blue"
+              icon={Send}
+              value={plan.publication ? "Publicada" : "Rascunho"}
+              label={plan.publication ? "a equipe já vê as datas" : "a equipe ainda não vê"}
+              hint={
+                plan.publication
+                  ? `em ${publishedFormatter.format(plan.publication.publishedAt)}`
+                  : `${plan.here.length} ${plan.here.length === 1 ? "pessoa escalada" : "escalações"} até agora`
+              }
+            />
+          ) : null}
+        </StatStrip>
+      ) : null}
+
       {!ministry ? null : rows.length === 0 ? (
         <p className="rounded-3xl bg-card p-8 text-soft shadow-sm">Ninguém na equipe de {ministry.name} ainda.</p>
       ) : building && plan ? (
@@ -246,26 +296,9 @@ async function PeriodView({
         />
       ) : (
         <section className="flex flex-col gap-4" aria-labelledby="quadro-titulo">
-          <div className="flex flex-wrap items-center gap-4 rounded-3xl bg-card p-5 shadow-sm">
-            <span className="flex size-11 items-center justify-center rounded-full bg-accent text-on-accent">
-              <MinistryIcon ministry={ministry} size={20} />
-            </span>
-            <div className="flex min-w-52 flex-1 flex-col gap-2">
-              <h3 id="quadro-titulo" className="font-extrabold">
-                {ministry.name}: {answered} de {rows.length} responderam
-              </h3>
-              <div className="h-2.5 w-full max-w-md overflow-hidden rounded-full bg-sand" aria-hidden="true">
-                <div className="h-full rounded-full bg-accent" style={{ width: `${(answered / rows.length) * 100}%` }} />
-              </div>
-            </div>
-            {missing > 0 ? (
-              <p className="text-sm text-soft">
-                <b className="text-ink">{missing} sem resposta</b>
-                {open ? " — ainda dá tempo até o prazo." : " — entram como disponíveis em qualquer data."}
-              </p>
-            ) : null}
-          </div>
-
+          <h3 id="quadro-titulo" className="sr-only">
+            Respostas de {ministry.name}
+          </h3>
           <div className="overflow-x-auto rounded-3xl bg-card shadow-sm">
             <table className="w-full border-separate border-spacing-0 text-left text-sm">
               <thead>

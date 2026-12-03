@@ -1,5 +1,6 @@
-import { AlertTriangle, Check, CheckCircle2, Clock, Star, Users } from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, Star, Users } from "lucide-react";
 import { cn } from "cn";
+import { HowItWorks } from "@/components/admin/ui/HowItWorks";
 import { describeSlot, monthLabel } from "@/lib/roster-period";
 import { blockKey, dayKey, priorityBlocks } from "@/lib/roster-priority";
 import type { getRosterPlan } from "@/lib/queries/roster";
@@ -54,7 +55,6 @@ export function RosterPlanView({
   people,
   plan,
   open,
-  deadline,
 }: {
   period: { id: string; month: string };
   ministry: { id: string; name: string };
@@ -62,7 +62,8 @@ export function RosterPlanView({
   people: PlanPersonRow[];
   plan: Plan;
   open: boolean;
-  deadline: string;
+  /** Prazo por extenso (o cartão de números já mostra; fica pra quem chama). */
+  deadline?: string;
 }) {
   const skipped = new Set(plan.skipped);
   const published = !!plan.publication;
@@ -167,24 +168,9 @@ export function RosterPlanView({
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="previa-titulo">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 id="previa-titulo" className="flex flex-wrap items-center gap-2 text-lg font-extrabold">
-          Escala · {ministry.name}
-          <span
-            className={cn(
-              "rounded-full px-2.5 py-0.5 text-xs font-extrabold",
-              published ? "bg-accent text-on-accent" : "bg-card text-soft shadow-sm"
-            )}
-          >
-            {published ? "Publicada" : "Rascunho"}
-          </span>
-        </h3>
-        {open ? (
-          <p className="inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-xs font-bold text-soft shadow-sm">
-            <Clock size={14} strokeWidth={2} aria-hidden="true" /> Respostas chegando até {deadline}
-          </p>
-        ) : null}
-      </div>
+      <h3 id="previa-titulo" className="sr-only">
+        Escala de {ministry.name}: {published ? "publicada" : "rascunho"}
+      </h3>
 
       {plan.priority ? (
         <p className="flex items-start gap-2 rounded-2xl bg-accent/15 px-4 py-3 text-sm">
@@ -210,15 +196,10 @@ export function RosterPlanView({
       ) : null}
 
       {/* Três passos, um bloco cada: montar → publicar → avisar no grupo. */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-3 lg:grid-cols-3">
         <StepCard
           step={1}
           title="Montar"
-          text={
-            open
-              ? "Escale clicando em “Escalar” ou arrastando o nome. Depois do prazo, confira de novo."
-              : "Escale clicando em “Escalar” ou arrastando o nome. Ou deixe o sistema sugerir."
-          }
         >
           <SuggestRosterDialog
             periodId={period.id}
@@ -240,10 +221,10 @@ export function RosterPlanView({
           done={published}
           text={
             published
-              ? `Em ${publishedLabel}${plan.publication?.publishedBy ? ` por ${plan.publication.publishedBy.name.split(" ")[0]}` : ""}. Cada um vê as próprias datas no link do mês.`
+              ? `em ${publishedLabel}${plan.publication?.publishedBy ? ` por ${plan.publication.publishedBy.name.split(" ")[0]}` : ""}`
               : assignments.length === 0
-                ? "Escale alguém primeiro. Depois, a equipe vê as próprias datas no link do mês."
-                : "A equipe passa a ver as próprias datas no link do mês."
+                ? "escale alguém primeiro"
+                : undefined
           }
         >
           <PublishRosterButton
@@ -258,13 +239,6 @@ export function RosterPlanView({
         <StepCard
           step={3}
           title="Avisar no grupo"
-          text={
-            assignments.length === 0
-              ? "Quando tiver gente escalada, copia a escala pronta pro WhatsApp."
-              : published
-                ? "Copia a escala pronta, já com o link pra cada um ver as datas."
-                : "Copia a escala pronta pra colar no grupo do ministério."
-          }
         >
           <CopyRosterButton
             text={whatsapp}
@@ -290,7 +264,7 @@ export function RosterPlanView({
           <Users size={16} strokeWidth={2} aria-hidden="true" /> Quantas vezes cada um no mês
         </summary>
         <p className="mt-1 text-xs text-soft">Pra dividir igual. Conta só neste ministério.</p>
-        <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {[...people]
             .sort((a, b) => (timesHere.get(b.volunteerId)?.length ?? 0) - (timesHere.get(a.volunteerId)?.length ?? 0))
             .map((p) => {
@@ -314,11 +288,27 @@ export function RosterPlanView({
             })}
         </ul>
       </details>
+
+      <HowItWorks>
+        <p>
+          <b>1. Montar:</b> escale clicando em “Escalar” ou arrastando o nome, ou deixe o sistema sugerir. Quem já serve
+          em outro ministério no mesmo dia aparece marcado.
+          {open ? " As respostas ainda estão chegando: confira de novo depois do prazo." : ""}
+        </p>
+        <p>
+          <b>2. Publicar:</b> a partir daí cada voluntário vê as próprias datas no link do mês, entrando com o WhatsApp
+          dele.
+        </p>
+        <p>
+          <b>3. Avisar no grupo:</b> copia a escala pronta pro WhatsApp do ministério
+          {published ? ", já com o link pra cada um conferir as datas" : ""}.
+        </p>
+      </HowItWorks>
     </section>
   );
 }
 
-/** Um passo da escala (montar / publicar / avisar): número, título, uma frase e o botão. */
+/** Um passo da escala (montar / publicar / avisar), numa faixa fina: número, título e os botões. */
 function StepCard({
   step,
   title,
@@ -328,25 +318,25 @@ function StepCard({
 }: {
   step: number;
   title: string;
-  text: string;
+  text?: string;
   done?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-3 rounded-3xl bg-card p-5 shadow-sm">
-      <h4 className="flex items-center gap-2.5 font-extrabold">
-        <span
-          className={cn(
-            "flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-black",
-            done ? "bg-accent text-on-accent" : "bg-ink text-paper"
-          )}
-        >
-          {done ? <Check size={14} strokeWidth={3} aria-hidden="true" /> : step}
-        </span>
-        {title}
-      </h4>
-      <p className="text-sm text-soft">{text}</p>
-      <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">{children}</div>
+    <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-card px-4 py-3 shadow-sm">
+      <span
+        className={cn(
+          "flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-black",
+          done ? "bg-accent text-on-accent" : "bg-ink text-paper"
+        )}
+      >
+        {done ? <Check size={16} strokeWidth={3} aria-hidden="true" /> : step}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col leading-tight">
+        <span className="font-extrabold">{title}</span>
+        {text ? <span className="text-xs font-bold text-soft">{text}</span> : null}
+      </span>
+      <span className="flex flex-wrap items-center gap-2">{children}</span>
     </div>
   );
 }

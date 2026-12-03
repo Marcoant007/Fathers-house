@@ -2,11 +2,14 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ExternalLink, Pencil, Plus } from "lucide-react";
+import { ExternalLink, Eye, EyeOff, HandHeart, Pencil, Plus } from "lucide-react";
 import { getActor, isEditor } from "@/lib/auth-and-audit";
 import { getGivingProjects } from "@/lib/queries/giving-projects";
 import { deleteGivingProject } from "@/lib/actions/giving-projects";
 import { Panel } from "@/components/admin/Panel";
+import { PageHeader } from "@/components/admin/ui/PageHeader";
+import { StatCard, StatStrip } from "@/components/admin/ui/StatCard";
+import { HowItWorks } from "@/components/admin/ui/HowItWorks";
 import { ProjectDialog } from "@/components/admin/ProjectDialog";
 import { ProjectMoveButtons } from "@/components/admin/ProjectMoveButtons";
 import { DeleteButton } from "@/components/admin/DeleteButton";
@@ -22,6 +25,7 @@ export default async function ProjetosPage() {
 
   const projects = await getGivingProjects();
   const visibleCount = projects.filter((p) => p.visible).length;
+  const hiddenCount = projects.length - visibleCount;
 
   return (
     <div className="flex flex-col gap-6">
@@ -29,47 +33,33 @@ export default async function ProjetosPage() {
         <SaveSuccessDialog messages={{ create: "Projeto adicionado!", update: "Projeto atualizado!" }} />
       </Suspense>
 
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-extrabold">Projetos da igreja</h1>
-          <p className="max-w-2xl text-[15px] text-soft">
-            Aparecem num carrossel na seção <b>Contribua</b> (página inicial e página Contribua), do lado da chave Pix.
-            A pessoa passa pro lado pra ver um projeto de cada vez. A chave Pix fica em Aparência.
-          </p>
-        </div>
+      <PageHeader title="Projetos da igreja" subtitle="O carrossel da seção Contribua">
+        <Link
+          href="/contribua"
+          target="_blank"
+          className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink px-5 text-[15px] font-extrabold"
+        >
+          Ver no site <ExternalLink size={16} strokeWidth={2} aria-hidden="true" />
+        </Link>
         <ProjectDialog
           trigger={
             <span className="flex items-center gap-2">
               <Plus size={18} strokeWidth={2} aria-hidden="true" /> Novo projeto
             </span>
           }
-          triggerClassName="rounded-full bg-ink px-6 py-3 text-[15px] font-extrabold text-paper"
+          triggerClassName="inline-flex min-h-11 items-center rounded-full bg-ink px-5 text-[15px] font-extrabold text-paper"
         />
-      </div>
+      </PageHeader>
 
-      <Panel className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[15px]">
-          <b>{visibleCount}</b> {visibleCount === 1 ? "projeto aparece" : "projetos aparecem"} no site
-          {projects.length > visibleCount ? (
-            <span className="text-soft"> · {projects.length - visibleCount} oculto(s)</span>
-          ) : null}
-          . A ordem abaixo é a ordem do carrossel.
-        </p>
-        <Link
-          href="/contribua"
-          target="_blank"
-          className="flex min-h-11 items-center gap-2 rounded-full border-2 border-ink px-4 text-sm font-extrabold"
-        >
-          Ver no site <ExternalLink size={16} strokeWidth={2} aria-hidden="true" />
-        </Link>
-      </Panel>
+      <StatStrip cols={3}>
+        <StatCard tone="green" icon={Eye} value={visibleCount} label={visibleCount === 1 ? "aparece no site" : "aparecem no site"} hint="nessa ordem, no carrossel" />
+        <StatCard tone={hiddenCount ? "blue" : "neutral"} icon={EyeOff} value={hiddenCount} label={hiddenCount === 1 ? "escondido" : "escondidos"} hint="guardados, fora do site" />
+        <StatCard tone="teal" icon={HandHeart} value={projects.length} label="no total" />
+      </StatStrip>
 
       {projects.length === 0 ? (
         <Panel>
-          <p className="text-soft">
-            Nenhum projeto cadastrado. Sem projetos, a seção Contribua mostra só a chave Pix. Clique em “Novo projeto”
-            pra adicionar o primeiro.
-          </p>
+          <p className="text-soft">Nenhum projeto ainda. Clique em “Novo projeto” pra adicionar o primeiro.</p>
         </Panel>
       ) : (
         <ol className="flex flex-col gap-3">
@@ -87,7 +77,7 @@ export default async function ProjetosPage() {
                       <p className="line-clamp-2 text-sm text-soft">{project.description}</p>
                     ) : null}
                     {project.visible ? (
-                      <span className="w-fit rounded-full bg-success/10 px-3 py-0.5 text-xs font-extrabold text-success">
+                      <span className="w-fit rounded-full bg-tint-green px-3 py-0.5 text-xs font-extrabold text-tint-green-ink">
                         No site
                       </span>
                     ) : (
@@ -131,6 +121,17 @@ export default async function ProjetosPage() {
           ))}
         </ol>
       )}
+
+      <HowItWorks>
+        <p>
+          Os projetos aparecem num carrossel na seção <b>Contribua</b> (página inicial e página Contribua), do lado da
+          chave Pix. A pessoa passa pro lado pra ver um de cada vez, na ordem desta lista: use as setas pra mudar.
+        </p>
+        <p>
+          Pra tirar do site por um tempo sem perder nada, use <b>Editar</b> e desmarque “Mostrar no site”. Sem nenhum
+          projeto, a seção mostra só a chave Pix (que fica em Aparência).
+        </p>
+      </HowItWorks>
     </div>
   );
 }

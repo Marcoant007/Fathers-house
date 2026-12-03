@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getActor, isEditor } from "@/lib/auth-and-audit";
 import { getSiteSettings } from "@/lib/queries/site-settings";
+import { PageHeader } from "@/components/admin/ui/PageHeader";
 import { AparenciaForm } from "@/components/admin/AparenciaForm";
 import { SaveSuccessDialog } from "@/components/admin/SaveSuccessDialog";
 
@@ -21,7 +22,7 @@ export default async function AparenciaPage() {
         <SaveSuccessDialog messages={{ settings: "Aparência atualizada!", reset: "Cor restaurada ao padrão!" }} />
       </Suspense>
 
-      <h1 className="text-2xl font-extrabold">Aparência</h1>
+      <PageHeader title="Aparência" subtitle="Cor, fotos e dados da igreja no site" />
 
       <AparenciaForm settings={settings} />
     </div>

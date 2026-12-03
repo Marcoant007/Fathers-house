@@ -30,6 +30,8 @@ function readForm(formData: FormData) {
     icon: String(formData.get("icon") ?? ""),
     sortOrder: String(formData.get("sortOrder") ?? "0"),
     rosterPriority: formData.get("rosterPriority") === "on",
+    showOnSite: formData.get("showOnSite") === "on",
+    hasRoster: formData.get("hasRoster") === "on",
   };
 }
 
@@ -55,6 +57,8 @@ export async function createMinistry(_prev: MinistryActionState, formData: FormD
         icon: data.icon || null,
         sortOrder: data.sortOrder,
         rosterPriority: data.rosterPriority,
+        showOnSite: data.showOnSite,
+        hasRoster: data.hasRoster,
       },
     });
     await audit(tx, actor, { action: "CREATE", entityType: "MINISTRY", entityId: created.id, entityLabel: created.name });
@@ -92,6 +96,8 @@ export async function updateMinistry(
         icon: data.icon || null,
         sortOrder: data.sortOrder,
         rosterPriority: data.rosterPriority,
+        showOnSite: data.showOnSite,
+        hasRoster: data.hasRoster,
       },
     });
     await audit(tx, actor, {

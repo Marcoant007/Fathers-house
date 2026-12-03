@@ -223,7 +223,7 @@ export function RosterBoard({
 
       <nav
         aria-label="Cultos e eventos do mês"
-        className="flex gap-1.5 overflow-x-auto rounded-3xl bg-card p-3 shadow-sm lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:w-72 lg:shrink-0 lg:flex-col lg:overflow-y-auto"
+        className="relative flex gap-1.5 overflow-x-auto rounded-3xl bg-card p-3 shadow-sm lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:w-72 lg:shrink-0 lg:flex-col lg:overflow-y-auto"
       >
         {slots.map((s) => {
           const st = status(s);

@@ -358,6 +358,7 @@ model EventRegistration {
   name        String
   phone       String // só dígitos, com DDI: "5527999990000"
   partySize   Int                @default(1) @map("party_size")
+  companions  String[]           @default([]) // nomes de quem vem junto (partySize - 1)
   firstTime   Boolean?           @map("first_time")
   status      RegistrationStatus @default(CONFIRMED)
   source      String             @default("site") // "site" | "qr"
