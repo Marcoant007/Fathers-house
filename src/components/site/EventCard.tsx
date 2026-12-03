@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { RegisterButton } from "@/components/site/RegisterButton";
 import { DateBadge } from "@/components/site/DateBadge";
 import { EventImage } from "@/components/site/EventImage";
@@ -11,6 +12,7 @@ type EventCardData = {
   endsAt: Date;
   hasEndTime?: boolean;
   location: string | null;
+  description?: string | null;
   registrationUrl: string | null;
   coverPath: string | null;
   category: { slug: string } | null;
@@ -25,10 +27,28 @@ export function EventCard({ event }: { event: EventCardData }) {
         <DateBadge day={day} month={month} className="absolute top-5 left-5" />
       </div>
       <div className="flex flex-col gap-2.5 p-7">
-        <h3 className="text-[22px] font-extrabold">{event.title}</h3>
+        <h3 className="text-[22px] font-extrabold">
+          {event.slug ? (
+            <Link href={`/agenda/${event.slug}`} className="hover:text-soft">
+              {event.title}
+            </Link>
+          ) : (
+            event.title
+          )}
+        </h3>
         <p className="text-[15px] text-soft">{formatEventRange(event.startsAt, event.endsAt, event.hasEndTime)}</p>
         {event.location ? <p className="text-[15px] text-soft">{event.location}</p> : null}
-        <RegisterButton event={event} className="mt-2 self-start px-6 py-3 text-[15px]" />
+        {event.description ? (
+          <p className="line-clamp-3 text-[15px] leading-[1.55] whitespace-pre-line text-ink">{event.description}</p>
+        ) : null}
+        <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-3">
+          <RegisterButton event={event} className="px-6 py-3 text-[15px]" />
+          {event.slug && event.description ? (
+            <Link href={`/agenda/${event.slug}`} className="link-more text-[15px]">
+              Ver detalhes
+            </Link>
+          ) : null}
+        </div>
       </div>
     </article>
   );

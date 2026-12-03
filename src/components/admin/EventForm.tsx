@@ -62,6 +62,7 @@ export function EventForm({
     endsAt: event?.endsAt ?? new Date(Date.now() + 3600_000),
     hasEndTime: event?.hasEndTime ?? false,
     location: event?.location ?? null,
+    description: event?.description ?? null,
     registrationUrl: event?.registrationUrl ?? null,
     registrationMode: event?.registrationMode ?? "NONE",
     category: event?.category ?? null,
@@ -300,8 +301,13 @@ export function EventForm({
             name="description"
             rows={5}
             defaultValue={event?.description ?? ""}
+            onChange={(e) => setPreview((p) => ({ ...p, description: e.target.value }))}
+            placeholder="Ex.: Teremos café da manhã depois da corrida. Camisas disponíveis na secretaria."
             className={fieldInputClass() + " h-auto py-3"}
           />
+          <p className="text-sm text-soft">
+            Aparece no formulário de inscrição, na página do evento e um pedaço no cartão da Agenda (como na prévia).
+          </p>
         </FormField>
 
         {isEditor ? (

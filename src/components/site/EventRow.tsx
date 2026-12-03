@@ -35,6 +35,9 @@ export function EventRow({ event }: { event: EventWithCategory }) {
           )}
           {event.location ? <span>{event.location}</span> : null}
         </div>
+        {event.description ? (
+          <p className="line-clamp-2 text-[15px] leading-[1.55] text-ink">{event.description}</p>
+        ) : null}
       </div>
       <RegisterButton event={event} className="shrink-0 self-start px-7 py-4 text-[15px] md:self-auto" />
     </article>

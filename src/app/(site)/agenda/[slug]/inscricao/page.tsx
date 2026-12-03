@@ -70,6 +70,11 @@ export default async function InscricaoPage({
             </p>
           ) : null}
         </div>
+        {event.description ? (
+          <p className="rounded-2xl bg-sand px-5 py-4 text-[15px] leading-[1.6] whitespace-pre-line text-ink">
+            {event.description}
+          </p>
+        ) : null}
       </div>
 
       {state === "open" ? (
