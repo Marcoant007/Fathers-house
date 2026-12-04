@@ -5,7 +5,27 @@ import type { Role } from "@/generated/prisma/client";
 /** O que as regras precisam saber da pessoa: os papéis (e o ministério de cada um). */
 export type RoleHolder = {
   roles: { role: Role; ministryId: string | null; ministry?: { name: string } | null }[];
+  /** Eventos cujas inscrições a pessoa cuida ("Quem cuida das inscrições"), sem papel. */
+  managedEvents?: { eventId: string; event?: { title: string } | null }[];
 };
+
+/** Cuida das inscrições deste evento (acesso dado no próprio evento). */
+export const managesEvent = (actor: RoleHolder, eventId: string) =>
+  (actor.managedEvents ?? []).some((m) => m.eventId === eventId);
+
+/** Entra no painel: tem algum papel OU cuida das inscrições de algum evento. */
+export const hasPanelAccess = (actor: RoleHolder) =>
+  actor.roles.length > 0 || (actor.managedEvents ?? []).length > 0;
+
+type EventRef = { id: string; ministryId: string | null };
+
+/** Vê/cuida dos inscritos: Mídia/Admin, líder do ministério do evento, ou quem cuida daquele evento. */
+export const canSeeRegistrations = (actor: RoleHolder, event: EventRef) =>
+  isEditor(actor) || (event.ministryId !== null && hasRole(actor, "LIDER", event.ministryId)) || managesEvent(actor, event.id);
+
+/** Dá/tira "Quem cuida das inscrições": Mídia/Admin e o líder do ministério (não quem só cuida). */
+export const canChooseEventManagers = (actor: RoleHolder, event: EventRef) =>
+  isEditor(actor) || (event.ministryId !== null && hasRole(actor, "LIDER", event.ministryId));
 
 /** ADMIN passa em tudo; LIDER com ministryId só vale pra aquele ministério. */
 export const hasRole = (actor: RoleHolder, role: Role, ministryId?: string | null) =>
@@ -36,7 +56,8 @@ const ROLE_ORDER: Record<Role, number> = { ADMIN: 0, MIDIA: 1, LIDER: 2 };
  * Sidebar e é copiado em cada linha da Auditoria (actorRoles).
  */
 export function describeRoles(actor: RoleHolder): string {
-  if (actor.roles.length === 0) return "Sem papel atribuído";
+  const events = (actor.managedEvents ?? []).map((m) => `Inscrições (${m.event?.title ?? "evento"})`);
+  if (actor.roles.length === 0) return events.length > 0 ? events.join(" · ") : "Sem papel atribuído";
   const labels = [...actor.roles]
     .sort(
       (a, b) =>
@@ -44,7 +65,7 @@ export function describeRoles(actor: RoleHolder): string {
         (a.ministry?.name ?? "").localeCompare(b.ministry?.name ?? "", "pt-BR")
     )
     .map((r) => (r.role === "LIDER" ? `${ROLE_LABELS.LIDER} (${r.ministry?.name ?? "sem ministério"})` : ROLE_LABELS[r.role]));
-  return Array.from(new Set(labels)).join(" · ");
+  return Array.from(new Set([...labels, ...events])).join(" · ");
 }
 
 /** Diferença campo a campo entre antes e depois, para o UPDATE. */

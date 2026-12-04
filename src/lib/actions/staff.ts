@@ -27,6 +27,7 @@ export async function inviteMember(_prev: StaffActionState, formData: FormData):
     email: String(formData.get("email") ?? ""),
     roles: formData.getAll("roles").map(String),
     leaderOf: formData.getAll("leaderOf").map(String),
+    eventsOf: formData.getAll("eventsOf").map(String),
   });
   if (!parsed.success) return { error: "Confira os campos.", fieldErrors: flatten(parsed.error) };
   const data = parsed.data;
@@ -37,6 +38,10 @@ export async function inviteMember(_prev: StaffActionState, formData: FormData):
     ? await prisma.ministry.findMany({ where: { id: { in: data.leaderOf } }, select: { id: true, name: true } })
     : [];
   if (ministries.length !== data.leaderOf.length) return { error: "Algum ministério escolhido não existe mais." };
+  const events = data.eventsOf.length
+    ? await prisma.event.findMany({ where: { id: { in: data.eventsOf } }, select: { id: true, title: true } })
+    : [];
+  if (events.length !== data.eventsOf.length) return { error: "Algum evento escolhido não existe mais." };
 
   const pendingRoles: { role: Role; ministryId: string | null }[] = [
     ...data.roles.map((role) => ({ role, ministryId: null })),
@@ -45,13 +50,14 @@ export async function inviteMember(_prev: StaffActionState, formData: FormData):
   const rolesNote = [
     ...data.roles.map((r) => ROLE_LABELS[r]),
     ...ministries.map((m) => `${ROLE_LABELS.LIDER} (${m.name})`),
+    ...events.map((e) => `Inscrições (${e.title})`),
   ].join(", ");
 
   try {
     const clerk = await clerkClient();
     await clerk.invitations.createInvitation({
       emailAddress: data.email,
-      publicMetadata: { pendingRoles },
+      publicMetadata: { pendingRoles, pendingEvents: events.map((e) => e.id) },
     });
   } catch {
     return { error: "Não deu pra enviar o convite. Confira se esse e-mail já não está cadastrado." };

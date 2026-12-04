@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { getActor, describeRoles, isEditor } from "@/lib/auth-and-audit";
 import { Panel } from "@/components/admin/Panel";
@@ -24,6 +25,8 @@ export const metadata: Metadata = { title: "Painel" };
  */
 export default async function AdminHomePage({ searchParams }: { searchParams: Promise<{ m?: string }> }) {
   const actor = await getActor();
+  // Sem papel, só cuidando das inscrições de algum evento: a "casa" dele é Inscrições.
+  if (actor.roles.length === 0 && actor.managedEvents.length > 0) redirect("/backstage/inscricoes");
   if (actor.roles.length === 0) return <WaitingForAccess />;
 
   const manager = isEditor(actor);

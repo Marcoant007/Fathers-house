@@ -22,10 +22,13 @@ const ROLE_OPTIONS = [
 
 export function InviteMemberDialog({
   ministries,
+  events = [],
   trigger,
   triggerClassName,
 }: {
   ministries: Ministry[];
+  /** Eventos com inscrição pelo site (pra "só cuida das inscrições de um evento"). */
+  events?: { id: string; title: string; when: string }[];
   trigger: React.ReactNode;
   triggerClassName?: string;
 }) {
@@ -34,6 +37,7 @@ export function InviteMemberDialog({
   const [open, setOpen] = useState(false);
   const [roles, setRoles] = useState<string[]>([]);
   const [leaderOf, setLeaderOf] = useState<string[]>([]);
+  const [eventsOf, setEventsOf] = useState<string[]>([]);
   // Fecha e mostra o "enviado" direto no fim do envio (sem useEffect).
   const action = async (prev: StaffActionState, formData: FormData) => {
     const result = await inviteMember(prev, formData);
@@ -41,6 +45,7 @@ export function InviteMemberDialog({
       setOpen(false);
       setRoles([]);
       setLeaderOf([]);
+      setEventsOf([]);
       router.push(`${pathname}?saved=invite`);
     }
     return result;
@@ -122,10 +127,40 @@ export function InviteMemberDialog({
             </div>
           </fieldset>
 
+          {events.length > 0 ? (
+            <fieldset className="flex flex-col gap-2">
+              <legend className="mb-1 text-sm font-extrabold">Só cuida das inscrições de um evento</legend>
+              <p className="text-sm text-soft">
+                Pra quem organiza um evento mas não é líder de ministério (ex.: Família Run). Vê só as inscrições
+                desse evento, nada mais do painel.
+              </p>
+              <div className="flex max-h-48 flex-col gap-2 overflow-y-auto pr-1">
+                {events.map((event) => (
+                  <label
+                    key={event.id}
+                    className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border-2 border-line px-4 py-2 text-[15px] font-bold has-[:checked]:border-ink"
+                  >
+                    <input
+                      type="checkbox"
+                      name="eventsOf"
+                      value={event.id}
+                      checked={eventsOf.includes(event.id)}
+                      onChange={() => setEventsOf((prev) => toggle(prev, event.id))}
+                      className="size-4 accent-ink"
+                    />
+                    <span>
+                      {event.title} <span className="font-normal text-soft">· {event.when}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ) : null}
+
           <DialogFooter>
             <button
               type="submit"
-              disabled={pending || roles.length + leaderOf.length === 0}
+              disabled={pending || roles.length + leaderOf.length + eventsOf.length === 0}
               className="rounded-full bg-ink px-6 py-3 text-[15px] font-extrabold text-paper disabled:opacity-50"
             >
               Enviar convite

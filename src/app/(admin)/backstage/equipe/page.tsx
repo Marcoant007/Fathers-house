@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { prisma } from "@/lib/prisma";
+import { formatEventMoment } from "@/lib/format";
 import { Suspense } from "react";
 import { Hourglass, MonitorSmartphone, Settings, UserCog, UserPlus, Users } from "lucide-react";
 import { getActor, hasRole } from "@/lib/auth-and-audit";
@@ -25,17 +28,24 @@ export default async function EquipePage() {
     return <p className="text-soft">Só admins gerenciam a equipe.</p>;
   }
 
-  const [members, ministries, settings] = await Promise.all([
+  const [members, ministries, settings, registrationEvents] = await Promise.all([
     getStaffMembers(),
     getMinistries(),
     getSiteSettings(),
+    // Eventos com inscrição pelo site que ainda não acabaram (convite "só cuida das inscrições").
+    prisma.event.findMany({
+      where: { registrationMode: "INTERNAL", endsAt: { gte: new Date() } },
+      select: { id: true, title: true, startsAt: true },
+      orderBy: { startsAt: "asc" },
+    }),
   ]);
+  const inviteEvents = registrationEvents.map((e) => ({ id: e.id, title: e.title, when: formatEventMoment(e.startsAt) }));
 
   const active = members.filter((m) => m.active);
   const inactive = members.length - active.length;
   const editors = active.filter((m) => m.roles.some((r) => r.role === "ADMIN" || r.role === "MIDIA")).length;
   const leaders = active.filter((m) => m.roles.some((r) => r.role === "LIDER")).length;
-  const noRole = active.filter((m) => m.roles.length === 0).length;
+  const noRole = active.filter((m) => m.roles.length === 0 && m.managedEvents.length === 0).length;
 
   return (
     <div className="flex flex-col gap-6">
@@ -48,6 +58,7 @@ export default async function EquipePage() {
       <PageHeader title="Equipe" subtitle="Quem entra no painel e o que cada um vê">
         <InviteMemberDialog
           ministries={ministries}
+          events={inviteEvents}
           trigger={
             <span className="flex items-center gap-2">
               <UserPlus size={18} strokeWidth={2} aria-hidden="true" /> Convidar
@@ -93,7 +104,7 @@ export default async function EquipePage() {
                   </td>
                   <td className="px-6 py-4 text-soft">{member.email}</td>
                   <td className="px-6 py-4">
-                    {member.roles.length === 0 ? (
+                    {member.roles.length === 0 && member.managedEvents.length === 0 ? (
                       <span className="text-soft">Sem papel</span>
                     ) : (
                       <div className="flex flex-wrap gap-1.5">
@@ -102,6 +113,15 @@ export default async function EquipePage() {
                             {ROLE_LABELS[role.role]}
                             {role.ministry ? ` · ${role.ministry.name}` : ""}
                           </span>
+                        ))}
+                        {member.managedEvents.map((m) => (
+                          <Link
+                            key={m.eventId}
+                            href={`/backstage/inscricoes/${m.eventId}`}
+                            className="rounded-full bg-tint-teal px-3 py-1 text-xs font-extrabold text-tint-teal-ink underline-offset-2 hover:underline"
+                          >
+                            Inscrições · {m.event.title}
+                          </Link>
                         ))}
                       </div>
                     )}
@@ -114,6 +134,8 @@ export default async function EquipePage() {
                         staffName={member.name}
                         roles={member.roles}
                         ministries={ministries}
+                        events={inviteEvents}
+                        managedEvents={member.managedEvents}
                         trigger={
                           <span className="flex items-center gap-2">
                             <Settings size={16} strokeWidth={2} aria-hidden="true" /> Mudar papéis
@@ -166,6 +188,10 @@ const PROFILES = [
   {
     role: "Mídia (cuida do site)",
     text: "Quase tudo do Admin: o site (conteúdo, imagens, aparência), aprovações, escala e voluntários de todos os ministérios e Auditoria. Só não mexe em Equipe.",
+  },
+  {
+    role: "Só inscrições de um evento",
+    text: "Pra quem organiza um evento sem ser líder (ex.: Família Run). Vê só as inscrições daquele evento. Dá-se no convite ou na tela de inscritos do evento.",
   },
   {
     role: "Líder (de um ministério)",

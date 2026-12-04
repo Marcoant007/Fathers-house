@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ClipboardList, Download, QrCode, Search, Sparkles, UserCheck, Users } from "lucide-react";
 import { cn } from "cn";
-import { getActor, isEditor } from "@/lib/auth-and-audit";
+import { canChooseEventManagers, getActor, isEditor } from "@/lib/auth-and-audit";
 import { prisma } from "@/lib/prisma";
 import {
   canSeeRegistrations,
@@ -24,6 +24,7 @@ import {
 import { formatEventRange, formatRelative } from "@/lib/format";
 import { Panel } from "@/components/admin/Panel";
 import { RegistrationRowActions } from "@/components/admin/RegistrationRowActions";
+import { EventManagersPanel } from "@/components/admin/EventManagersPanel";
 import { RegistrationShareButtons } from "@/components/admin/RegistrationShareButtons";
 import { PageHeader } from "@/components/admin/ui/PageHeader";
 import { StatCard, StatStrip } from "@/components/admin/ui/StatCard";
@@ -60,13 +61,35 @@ export default async function InscritosPage({
   const search = (query.busca ?? "").slice(0, 80).trim();
   const actor = await getActor();
   const event = await prisma.event.findUnique({ where: { id: eventId }, include: { ministry: true } });
-  if (!event || !canSeeRegistrations(actor, event.ministryId)) notFound();
+  if (!event || !canSeeRegistrations(actor, event)) notFound();
 
   await purgeExpiredRegistrations();
   const registrations = await getEventRegistrations(event.id);
   // Guarda quem era novo antes de marcar como visto, pra destacar nesta visita.
   const newIds = new Set(registrations.filter((r) => !r.seenAt).map((r) => r.id));
   if (newIds.size > 0) await markRegistrationsSeen(event.id);
+
+  // "Quem cuida das inscrições": Mídia/Admin e o líder do ministério escolhem.
+  const chooseManagers = canChooseEventManagers(actor, event);
+  const staff = chooseManagers
+    ? await prisma.staffMember.findMany({
+        where: { active: true },
+        select: {
+          id: true,
+          name: true,
+          roles: { select: { role: true, ministryId: true } },
+          managedEvents: { where: { eventId: event.id }, select: { eventId: true } },
+        },
+        orderBy: { name: "asc" },
+      })
+    : [];
+  const eventManagers = staff.filter((p) => p.managedEvents.length > 0).map(({ id, name }) => ({ id, name }));
+  // Mídia/Admin e o líder deste ministério já veem tudo: não precisam entrar na lista.
+  const managerCandidates = staff
+    .filter((p) => p.managedEvents.length === 0)
+    .filter((p) => !p.roles.some((r) => r.role === "ADMIN" || r.role === "MIDIA"))
+    .filter((p) => !p.roles.some((r) => r.role === "LIDER" && r.ministryId === event.ministryId && event.ministryId))
+    .map(({ id, name }) => ({ id, name }));
 
   const confirmed = registrations.filter((r) => r.status === "CONFIRMED");
   const people = confirmed.reduce((sum, r) => sum + r.partySize, 0);
@@ -337,6 +360,10 @@ export default async function InscritosPage({
           </table>
         )}
       </Panel>
+
+      {chooseManagers ? (
+        <EventManagersPanel eventId={event.id} managers={eventManagers} candidates={managerCandidates} />
+      ) : null}
 
       <HowItWorks>
         <p>

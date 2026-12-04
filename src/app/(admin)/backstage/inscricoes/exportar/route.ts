@@ -97,7 +97,7 @@ export async function GET(request: Request) {
       where: { id: eventId },
       select: { id: true, title: true, slug: true, startsAt: true, ministryId: true },
     });
-    if (!event || !canSeeRegistrations(actor, event.ministryId)) return new Response("Não encontrado", { status: 404 });
+    if (!event || !canSeeRegistrations(actor, event)) return new Response("Não encontrado", { status: 404 });
 
     const count = await addEventSheet(workbook, event, used);
     await prisma.$transaction((tx) =>

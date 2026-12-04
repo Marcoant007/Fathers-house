@@ -38,7 +38,7 @@ export default async function EditarEventoPage({ params }: { params: Promise<{ i
   ]);
   const ministries = editor ? allMinistries : allMinistries.filter((m) => hasRole(actor, "LIDER", m.id));
 
-  const showRegistrations = event.registrationMode === "INTERNAL" && canSeeRegistrations(actor, event.ministryId);
+  const showRegistrations = event.registrationMode === "INTERNAL" && canSeeRegistrations(actor, event);
   const [people, registrationCount] = showRegistrations
     ? await Promise.all([
         takenSpots(event.id),

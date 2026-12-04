@@ -47,7 +47,7 @@ export default async function EventosPage({
   const editor = isEditor(actor);
 
   // Quantos inscritos (confirmados) e quantos a equipe ainda não viu, por evento com formulário do site.
-  const withForm = events.filter((e) => e.registrationMode === "INTERNAL" && canSeeRegistrations(actor, e.ministryId));
+  const withForm = events.filter((e) => e.registrationMode === "INTERNAL" && canSeeRegistrations(actor, e));
   const [confirmedCounts, unseenCounts] = withForm.length
     ? await Promise.all([
         prisma.eventRegistration.groupBy({

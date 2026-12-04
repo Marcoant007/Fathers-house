@@ -9,12 +9,29 @@ import type { AuditAction, AuditEntity, Prisma, Role } from "@/generated/prisma/
 import { describeRoles, diff, hasRole, isEditor } from "@/lib/access";
 
 // Regras puras ficam em access.ts (testáveis); reexportadas pra quem já importa daqui.
-export { canManageMinistry, canWriteContent, describeRoles, diff, hasRole, isEditor, isLeader, ROLE_LABELS } from "@/lib/access";
+export {
+  canChooseEventManagers,
+  canManageMinistry,
+  canSeeRegistrations,
+  canWriteContent,
+  describeRoles,
+  diff,
+  hasPanelAccess,
+  hasRole,
+  isEditor,
+  isLeader,
+  managesEvent,
+  ROLE_LABELS,
+} from "@/lib/access";
 
 export type Actor = Awaited<ReturnType<typeof getActor>>;
 
 // Papéis com o nome do ministério, pra mostrar "Líder (Kids)" e não só "Líder".
-const ROLES_INCLUDE = { roles: { include: { ministry: { select: { name: true } } } } } as const;
+const ROLES_INCLUDE = {
+  roles: { include: { ministry: { select: { name: true } } } },
+  // "Quem cuida das inscrições" de eventos (sem papel): só esse evento.
+  managedEvents: { select: { eventId: true, event: { select: { title: true } } } },
+} as const;
 
 /** Pessoa logada + papéis. Cria o StaffMember no primeiro acesso, se o webhook ainda não criou. */
 export async function getActor() {

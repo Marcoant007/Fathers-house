@@ -1,5 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { canManageMinistry, canWriteContent, hasRole, isEditor, isLeader, describeRoles, diff, type RoleHolder } from "./access";
+import {
+  canChooseEventManagers,
+  canManageMinistry,
+  canSeeRegistrations,
+  canWriteContent,
+  describeRoles,
+  diff,
+  hasPanelAccess,
+  hasRole,
+  isEditor,
+  isLeader,
+  managesEvent,
+  type RoleHolder,
+} from "./access";
 
 // ministryId serve de nome do ministério nos testes ("Jovens" → "Líder (Jovens)").
 function actorWith(roles: { role: "ADMIN" | "MIDIA" | "LIDER"; ministryId: string | null }[]): RoleHolder {
@@ -100,5 +113,40 @@ describe("diff", () => {
     const after = { updatedAt: new Date(1), updatedById: "b" };
 
     expect(diff(before, after)).toEqual({});
+  });
+});
+
+describe("quem cuida das inscrições de um evento", () => {
+  const run = { id: "ev-run", ministryId: null };
+  const kidsEvent = { id: "ev-kids", ministryId: "Kids" };
+  const organizer: RoleHolder = { roles: [], managedEvents: [{ eventId: "ev-run", event: { title: "Família Run" } }] };
+  const midia = actorWith([{ role: "MIDIA", ministryId: null }]);
+  const kidsLeader = actorWith([{ role: "LIDER", ministryId: "Kids" }]);
+
+  it("vê só as inscrições do evento que cuida", () => {
+    expect(canSeeRegistrations(organizer, run)).toBe(true);
+    expect(canSeeRegistrations(organizer, kidsEvent)).toBe(false);
+    expect(managesEvent(organizer, "ev-run")).toBe(true);
+    expect(canSeeRegistrations(kidsLeader, kidsEvent)).toBe(true);
+    expect(canSeeRegistrations(kidsLeader, run)).toBe(false);
+  });
+
+  it("entra no painel mesmo sem papel; sem papel e sem evento, não", () => {
+    expect(hasPanelAccess(organizer)).toBe(true);
+    expect(hasPanelAccess({ roles: [] })).toBe(false);
+  });
+
+  it("não escolhe outras pessoas pra cuidar (só Mídia/Admin e o líder do ministério)", () => {
+    expect(canChooseEventManagers(organizer, run)).toBe(false);
+    expect(canChooseEventManagers(midia, run)).toBe(true);
+    expect(canChooseEventManagers(kidsLeader, kidsEvent)).toBe(true);
+    expect(canChooseEventManagers(kidsLeader, run)).toBe(false);
+  });
+
+  it("aparece no rótulo de papéis (e na auditoria)", () => {
+    expect(describeRoles(organizer)).toBe("Inscrições (Família Run)");
+    expect(describeRoles({ ...kidsLeader, managedEvents: organizer.managedEvents })).toBe(
+      "Líder (Kids) · Inscrições (Família Run)"
+    );
   });
 });

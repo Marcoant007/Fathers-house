@@ -2,22 +2,20 @@
 // Quem vê inscritos: mídia/admin, e o líder do ministério do evento.
 import "server-only";
 import { prisma } from "@/lib/prisma";
-import { getActor, hasRole, isEditor, type Actor } from "@/lib/auth-and-audit";
+import { canSeeRegistrations, getActor, isEditor, type Actor } from "@/lib/auth-and-audit";
 import { isPanelVerified } from "@/lib/panel-gate";
 import { orderByGroup, purgeCutoff } from "@/lib/registration-rules";
 import type { Prisma } from "@/generated/prisma/client";
 
-/** Pode ver/gerenciar os inscritos de um evento deste ministério? */
-export function canSeeRegistrations(actor: Actor, ministryId: string | null): boolean {
-  if (isEditor(actor)) return true;
-  return ministryId !== null && hasRole(actor, "LIDER", ministryId);
-}
+/** Pode ver/gerenciar os inscritos do evento? (regra em src/lib/access.ts) */
+export { canSeeRegistrations };
 
 /** Filtro de eventos cujos inscritos a pessoa pode ver. */
 export function visibleEventsWhere(actor: Actor): Prisma.EventWhereInput {
   if (isEditor(actor)) return {};
   const ministryIds = actor.roles.filter((r) => r.role === "LIDER" && r.ministryId).map((r) => r.ministryId!);
-  return { ministryId: { in: ministryIds } };
+  const eventIds = actor.managedEvents.map((m) => m.eventId);
+  return { OR: [{ ministryId: { in: ministryIds } }, { id: { in: eventIds } }] };
 }
 
 /** Pessoas já confirmadas (soma de partySize) — é isso que as vagas contam. */
@@ -43,7 +41,7 @@ export async function purgeExpiredRegistrations(now: Date = new Date()) {
 
 /** Quantas inscrições a equipe ainda não viu (badge "Inscrições" no menu). */
 export async function countNewRegistrations(actor: Actor): Promise<number> {
-  if (!isEditor(actor) && !actor.roles.some((r) => r.role === "LIDER")) return 0;
+  if (!isEditor(actor) && !actor.roles.some((r) => r.role === "LIDER") && actor.managedEvents.length === 0) return 0;
   return prisma.eventRegistration.count({
     where: { seenAt: null, status: "CONFIRMED", event: visibleEventsWhere(actor) },
   });

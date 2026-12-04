@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { prisma } from "@/lib/prisma";
 import Link from "next/link";
 import { CalendarDays, ChevronLeft, ChevronRight, ClipboardList, Download, Gauge, Users } from "lucide-react";
 import { getActor, isEditor } from "@/lib/auth-and-audit";
@@ -24,14 +25,27 @@ function shiftMonth(month: string, delta: number) {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
+async function nextManagedMonth(managed: { eventId: string }[]): Promise<string> {
+  const events = await prisma.event.findMany({
+    where: { id: { in: managed.map((m) => m.eventId) } },
+    select: { startsAt: true, endsAt: true },
+    orderBy: { startsAt: "asc" },
+  });
+  const now = new Date();
+  const next = events.find((e) => e.endsAt >= now) ?? events.at(-1);
+  return next ? currentMonth(next.startsAt) : currentMonth();
+}
+
 export default async function InscricoesPage({ searchParams }: { searchParams: Promise<{ mes?: string }> }) {
   const actor = await getActor();
-  if (!isEditor(actor) && !actor.roles.some((r) => r.role === "LIDER")) {
-    return <p className="text-soft">Só mídia/admin e líderes de ministério veem as inscrições.</p>;
+  const onlyEvents = actor.roles.length === 0 && actor.managedEvents.length > 0;
+  if (!isEditor(actor) && !actor.roles.some((r) => r.role === "LIDER") && !onlyEvents) {
+    return <p className="text-soft">Só mídia/admin, líderes de ministério e quem cuida de um evento veem as inscrições.</p>;
   }
 
   const { mes } = await searchParams;
-  const month = isMonth(mes) ? mes : currentMonth();
+  // Quem só cuida de evento(s) abre direto no mês do próximo evento dele.
+  const month = isMonth(mes) ? mes : onlyEvents ? await nextManagedMonth(actor.managedEvents) : currentMonth();
   await purgeExpiredRegistrations();
   const rows = await getRegistrationEventsForMonth(actor, month);
   const totalRegistrations = rows.reduce((sum, r) => sum + r.registrations, 0);

@@ -27,7 +27,15 @@ import {
 import { cn } from "cn";
 import { Logo } from "@/components/site/Logo";
 
-export type SidebarPermissions = { isAdmin: boolean; isEditor: boolean; isLeader: boolean };
+export type SidebarPermissions = {
+  isAdmin: boolean;
+  isEditor: boolean;
+  isLeader: boolean;
+  /** Cuida das inscrições de algum evento ("Quem cuida das inscrições"). */
+  managesEvents: boolean;
+  /** Tem papel (Admin/Mídia/Líder). Sem papel e só cuidando de evento, vê só Inscrições. */
+  hasRoles: boolean;
+};
 
 const NAV_ITEMS: {
   href: string;
@@ -35,12 +43,12 @@ const NAV_ITEMS: {
   icon: LucideIcon;
   show: (p: SidebarPermissions) => boolean;
 }[] = [
-  { href: "/backstage", label: "Visão geral", icon: LayoutDashboard, show: () => true },
+  { href: "/backstage", label: "Visão geral", icon: LayoutDashboard, show: (p) => p.hasRoles },
   { href: "/backstage/eventos", label: "Eventos", icon: CalendarDays, show: (p) => p.isEditor || p.isLeader },
   { href: "/backstage/avisos", label: "Avisos", icon: Megaphone, show: (p) => p.isEditor || p.isLeader },
   { href: "/backstage/galeria", label: "Galeria", icon: Images, show: (p) => p.isEditor },
   { href: "/backstage/live", label: "Live", icon: Radio, show: (p) => p.isEditor },
-  { href: "/backstage/inscricoes", label: "Inscrições", icon: ClipboardList, show: (p) => p.isEditor || p.isLeader },
+  { href: "/backstage/inscricoes", label: "Inscrições", icon: ClipboardList, show: (p) => p.isEditor || p.isLeader || p.managesEvents },
   { href: "/backstage/escala", label: "Escala", icon: CalendarCheck, show: (p) => p.isEditor || p.isLeader },
   { href: "/backstage/voluntarios", label: "Voluntários", icon: HeartHandshake, show: (p) => p.isEditor || p.isLeader },
   { href: "/backstage/projetos", label: "Projetos", icon: HandHeart, show: (p) => p.isEditor },

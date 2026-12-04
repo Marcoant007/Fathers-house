@@ -12,9 +12,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ even
   const { eventId } = await params;
   const event = await prisma.event.findUnique({
     where: { id: eventId },
-    select: { slug: true, ministryId: true, registrationMode: true },
+    select: { id: true, slug: true, ministryId: true, registrationMode: true },
   });
-  if (!event || !canSeeRegistrations(actor, event.ministryId)) return new Response("Não encontrado", { status: 404 });
+  if (!event || !canSeeRegistrations(actor, event)) return new Response("Não encontrado", { status: 404 });
 
   // Mesmo domínio em que a equipe está usando o painel (o domínio oficial em produção).
   const origin = new URL(request.url).origin;

@@ -8,9 +8,14 @@ export const inviteMemberSchema = z
     email: z.string().trim().toLowerCase().email("E-mail inválido"),
     roles: z.array(z.enum(["ADMIN", "MIDIA"])),
     leaderOf: z.array(z.string().uuid()).transform((ids) => Array.from(new Set(ids))),
+    // "Só cuida das inscrições" destes eventos (sem papel).
+    eventsOf: z
+      .array(z.string().uuid())
+      .default([])
+      .transform((ids) => Array.from(new Set(ids))),
   })
-  .refine((data) => data.roles.length + data.leaderOf.length > 0, {
-    message: "Escolha ao menos um papel",
+  .refine((data) => data.roles.length + data.leaderOf.length + data.eventsOf.length > 0, {
+    message: "Escolha ao menos um papel ou um evento",
     path: ["roles"],
   });
 

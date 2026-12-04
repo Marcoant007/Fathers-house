@@ -172,7 +172,7 @@ async function loadForStaff(id: string) {
     where: { id },
     include: { event: { select: { id: true, title: true, ministryId: true } } },
   });
-  if (!canSeeRegistrations(actor, registration.event.ministryId)) throw new Error("Sem permissão.");
+  if (!canSeeRegistrations(actor, registration.event)) throw new Error("Sem permissão.");
   return { actor, registration };
 }
 

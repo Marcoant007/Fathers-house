@@ -1,4 +1,4 @@
-import { getActor, hasRole, describeRoles, isLeader } from "@/lib/auth-and-audit";
+import { getActor, hasRole, describeRoles, hasPanelAccess, isLeader } from "@/lib/auth-and-audit";
 import { isPanelVerified } from "@/lib/panel-gate";
 import { countNewRegistrations } from "@/lib/registrations";
 import { AdminShell } from "@/components/admin/AdminShell";
@@ -17,12 +17,15 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     isAdmin: hasRole(actor, "ADMIN"),
     isEditor: hasRole(actor, "MIDIA"),
     isLeader: isLeader(actor),
+    // Sem papel, mas cuida das inscrições de algum evento: só vê Inscrições.
+    managesEvents: actor.managedEvents.length > 0,
+    hasRoles: actor.roles.length > 0,
   };
   const newRegistrations = await countNewRegistrations(actor);
 
   return (
     <AdminShell actorName={actor.name} roleLabel={describeRoles(actor)} permissions={permissions} newRegistrations={newRegistrations}>
-      {actor.roles.length > 0 ? children : <WaitingForAccess />}
+      {hasPanelAccess(actor) ? children : <WaitingForAccess />}
       <Toaster position="bottom-right" />
     </AdminShell>
   );
