@@ -6,6 +6,8 @@ import { getActor, audit } from "@/lib/auth-and-audit";
 import { canSeeRegistrations, takenSpots } from "@/lib/registrations";
 import { registrationState, spotsLeft } from "@/lib/registration-rules";
 import { registrationSchema } from "@/lib/schemas/registration";
+import { readAnswers, readFormFields, type Answers } from "@/lib/event-form";
+import type { Prisma } from "@/generated/prisma/client";
 
 export type RegisterState =
   | { ok: true; firstName: string; already: boolean; people?: number }
@@ -61,15 +63,27 @@ export async function registerForEvent(slug: string, _prev: RegisterState, formD
     source: formData.get("source") ?? "site",
     companions: event.askPartySize ? readCompanions(formData, event.askFirstTime) : [],
   });
-  if (!parsed.success) {
-    const fieldErrors: Record<string, string> = {};
-    for (const issue of parsed.error.issues) {
+  // Perguntas extras: quem inscreve responde todas; cada acompanhante, as "pra cada pessoa".
+  const fields = readFormFields(event.formFields);
+  const partySize = parsed.success ? parsed.data.partySize : 1;
+  const answersByPerson: Answers[] = [];
+  const answerErrors: Record<string, string> = {};
+  for (let person = 1; person <= partySize; person++) {
+    const { answers, errors } = readAnswers(fields, formData, person);
+    answersByPerson.push(answers);
+    Object.assign(answerErrors, errors);
+  }
+
+  if (!parsed.success || Object.keys(answerErrors).length > 0) {
+    const fieldErrors: Record<string, string> = { ...answerErrors };
+    for (const issue of parsed.success ? [] : parsed.error.issues) {
       const key = String(issue.path[0] ?? "form");
       fieldErrors[key] ??= issue.message;
     }
     return { error: "Confira os campos destacados.", fieldErrors };
   }
   const data = parsed.data;
+  const json = (answers: Answers | undefined) => (answers ?? {}) as Prisma.InputJsonValue;
 
   try {
     const result = await prisma.$transaction(async (tx) => {
@@ -119,7 +133,7 @@ export async function registerForEvent(slug: string, _prev: RegisterState, formD
         seenAt: null,
         checkedInAt: null,
       };
-      const leaderFields = { ...common, name: data.name, firstTime: data.firstTime };
+      const leaderFields = { ...common, name: data.name, firstTime: data.firstTime, answers: json(answersByPerson[0]) };
       let leaderId: string;
       if (existing) {
         // Tinha cancelado e se inscreveu de novo: a turma da vez anterior sai.
@@ -134,8 +148,9 @@ export async function registerForEvent(slug: string, _prev: RegisterState, formD
       }
       if (data.companions.length > 0) {
         await tx.eventRegistration.createMany({
-          data: data.companions.map((c) => ({
+          data: data.companions.map((c, i) => ({
             ...common,
+            answers: json(answersByPerson[i + 1]),
             eventId: event.id,
             groupLeaderId: leaderId,
             name: c.name,

@@ -10,7 +10,9 @@ import { createEvent, updateEvent, type EventActionState } from "@/lib/actions/e
 import { dateInputFromClosesAt } from "@/lib/registration-rules";
 import { fromSaoPauloInput, toSaoPauloInput } from "@/lib/datetime";
 import { useFormSubmit } from "@/lib/use-form-submit";
-import { FIRST_TIME_QUESTION } from "@/lib/site-config";
+import { FormBuilder } from "@/components/admin/FormBuilder";
+import { readFormFields, type FormField as Question } from "@/lib/event-form";
+import { CustomQuestions } from "@/components/site/CustomQuestions";
 
 type RegistrationMode = "NONE" | "EXTERNAL" | "INTERNAL";
 
@@ -50,6 +52,7 @@ export function EventForm({
 
   const [coverPath, setCoverPath] = useState<string | null>(event?.coverPath ?? null);
   const [mode, setMode] = useState<RegistrationMode>(event?.registrationMode ?? "NONE");
+  const [questions, setQuestions] = useState<Question[]>(() => readFormFields(event?.formFields));
   const fe = fieldErrors;
   const endsAtRef = useRef<HTMLInputElement>(null);
 
@@ -244,23 +247,23 @@ export function EventForm({
                 Vagas contam pessoas (deixe em branco se não tiver limite). <b>Sem prazo?</b> Deixe o último dia
                 em branco: as inscrições ficam abertas até a hora em que o evento começa.
               </p>
-              <div className="flex flex-col gap-2">
-                <p className="text-sm font-extrabold">Perguntar também</p>
-                <label className="flex min-h-11 items-center gap-3 text-[15px]">
-                  <input type="checkbox" name="askPartySize" defaultChecked={event?.askPartySize} className="size-5 accent-ink" />
-                  Quantas pessoas vêm
-                </label>
-                <label className="flex min-h-11 items-center gap-3 text-[15px]">
-                  <input type="checkbox" name="askFirstTime" defaultChecked={event?.askFirstTime} className="size-5 accent-ink" />
-                  {FIRST_TIME_QUESTION}
-                </label>
-              </div>
-              <p className="text-sm text-soft">
-                Nome e WhatsApp são sempre pedidos. O QR code e a lista de inscritos ficam na aba “Inscrições” do
-                evento, depois de salvar.
-              </p>
             </>
           ) : null}
+
+          {/* Sempre montado (só escondido): trocar o modo e voltar não perde as perguntas. */}
+          <div className={mode === "INTERNAL" ? "flex flex-col gap-4 border-t border-line pt-4" : "hidden"}>
+            <FormBuilder
+              fields={questions}
+              setFields={setQuestions}
+              askPartySize={event?.askPartySize ?? false}
+              askFirstTime={event?.askFirstTime ?? false}
+              canUploadImages={isEditor}
+              error={fe?.formFields}
+            />
+            <p className="text-sm text-soft">
+              O QR code e a lista de inscritos (com as respostas) ficam na aba “Inscrições” do evento, depois de salvar.
+            </p>
+          </div>
         </fieldset>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -351,6 +354,27 @@ export function EventForm({
       <div className="flex flex-col gap-3">
         <p className="label-caps text-soft">Prévia</p>
         <EventCard event={preview} />
+        {mode === "INTERNAL" ? (
+          <div className="mt-4 flex flex-col gap-3 lg:sticky lg:top-4">
+            <p className="label-caps text-soft">Formulário, como o visitante vê</p>
+            <div
+              aria-label="Prévia do formulário (não envia nada)"
+              className="flex max-h-[80vh] flex-col gap-6 overflow-y-auto rounded-3xl border border-line bg-site-bg p-5"
+              inert
+            >
+              {["Seu nome", "WhatsApp, com DDD"].map((label) => (
+                <div key={label} className="flex flex-col gap-2">
+                  <p className="text-[15px] font-extrabold">{label}</p>
+                  <div className="h-14 rounded-2xl border-2 border-line bg-card" />
+                </div>
+              ))}
+              <CustomQuestions fields={questions.filter((q) => q.label || q.help || q.image)} />
+              <div className="flex min-h-14 items-center justify-center rounded-full bg-ink text-[17px] font-extrabold text-paper">
+                Confirmar inscrição
+              </div>
+            </div>
+          </div>
+        ) : null}
       </div>
     </div>
   );

@@ -10,6 +10,23 @@ import { deleteBlobIfExists } from "@/lib/blob";
 import { refreshRosterForDates } from "@/lib/roster-sync";
 import type { Prisma } from "@/generated/prisma/client";
 import { resolveEventEnd } from "@/lib/datetime";
+import { formImages, keepOnlyImages, parseFormFieldsInput, readFormFields, type FormField } from "@/lib/event-form";
+
+/**
+ * Perguntas extras do formulário. Sem o campo no envio (ex.: modo "Sem inscrição",
+ * o editor nem aparece) mantém as que já existiam. Líder não sobe imagem: só
+ * continuam as fotos que a Mídia já tinha colocado.
+ */
+function readFormFieldsFromForm(
+  formData: FormData,
+  previous: FormField[],
+  editor: boolean
+): { ok: true; fields: FormField[] } | { ok: false; error: string } {
+  if (!formData.has("formFields")) return { ok: true, fields: previous };
+  const parsed = parseFormFieldsInput(String(formData.get("formFields") ?? "[]"));
+  if (!parsed.ok) return parsed;
+  return { ok: true, fields: editor ? parsed.fields : keepOnlyImages(parsed.fields, formImages(previous)) };
+}
 
 async function uniqueSlug(title: string, ignoreId?: string): Promise<string> {
   const base = slugify(title) || "evento";
@@ -74,6 +91,8 @@ export async function createEvent(
   const data = parsed.data;
 
   const editor = isEditor(actor);
+  const form = readFormFieldsFromForm(formData, [], editor);
+  if (!form.ok) return { error: form.error, fieldErrors: { formFields: form.error } };
   const lider = hasRole(actor, "LIDER", data.ministryId || undefined);
   if (!editor && !lider) return { error: "Você não tem permissão para criar eventos." };
   if (!editor && !data.ministryId) return { error: "Líder precisa escolher o ministério." };
@@ -97,6 +116,7 @@ export async function createEvent(
         ...resolveEventEnd(data.startsAt, data.endsAt),
         location: data.location || null,
         ...registrationData(data),
+        formFields: form.fields as unknown as Prisma.InputJsonValue,
         categoryId: data.categoryId || null,
         coverPath: editor ? data.coverPath || null : null,
         ministryId: data.ministryId || null,
@@ -142,7 +162,13 @@ export async function updateEvent(
   const data = parsed.data;
   const editor = isEditor(actor);
   let oldCoverPath: string | null = null;
+  let removedImages: string[] = [];
   let touched: Date[] = [];
+
+  const current = await prisma.event.findUnique({ where: { id }, select: { formFields: true } });
+  const previousFields = readFormFields(current?.formFields);
+  const form = readFormFieldsFromForm(formData, previousFields, editor);
+  if (!form.ok) return { error: form.error, fieldErrors: { formFields: form.error } };
 
   await prisma.$transaction(async (tx) => {
     const before = await tx.event.findUniqueOrThrow({ where: { id } });
@@ -171,6 +197,7 @@ export async function updateEvent(
         ...resolveEventEnd(data.startsAt, data.endsAt),
         location: data.location || null,
         ...registrationData(data),
+        formFields: form.fields as unknown as Prisma.InputJsonValue,
         categoryId: data.categoryId || null,
         coverPath: editor ? data.coverPath || null : before.coverPath,
         ministryId: data.ministryId || null,
@@ -185,6 +212,8 @@ export async function updateEvent(
     if (before.coverPath && before.coverPath !== after.coverPath) {
       oldCoverPath = before.coverPath;
     }
+    const kept = formImages(form.fields);
+    removedImages = [...formImages(readFormFields(before.formFields))].filter((path) => !kept.has(path));
     if (before.status === "PUBLISHED" || after.status === "PUBLISHED") touched = [before.startsAt, after.startsAt];
 
     await audit(tx, actor, {
@@ -197,6 +226,7 @@ export async function updateEvent(
   });
 
   await deleteBlobIfExists(oldCoverPath);
+  for (const path of removedImages) await deleteBlobIfExists(path);
   await refreshRosterForDates(actor, touched);
 
   revalidatePath("/", "layout");
@@ -274,6 +304,7 @@ export async function deleteEvent(id: string) {
   });
 
   await deleteBlobIfExists(before.coverPath);
+  for (const path of formImages(readFormFields(before.formFields))) await deleteBlobIfExists(path);
   if (before.status === "PUBLISHED") await refreshRosterForDates(actor, [before.startsAt]);
 
   revalidatePath("/", "layout");

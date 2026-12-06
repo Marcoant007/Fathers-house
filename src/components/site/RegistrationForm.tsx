@@ -9,6 +9,8 @@ import { registerForEvent, type RegisterState } from "@/lib/actions/registration
 import { RETENTION_DAYS } from "@/lib/registration-rules";
 import { useFormSubmit } from "@/lib/use-form-submit";
 import { FIRST_TIME_QUESTION } from "@/lib/site-config";
+import { CustomQuestions } from "@/components/site/CustomQuestions";
+import type { FormField } from "@/lib/event-form";
 
 const inputClass = (error?: string) =>
   cn(
@@ -28,6 +30,7 @@ export function RegistrationForm({
   slug,
   askPartySize,
   askFirstTime,
+  fields = [],
   maxPartySize,
   source,
   openedAt,
@@ -37,6 +40,8 @@ export function RegistrationForm({
   slug: string;
   askPartySize: boolean;
   askFirstTime: boolean;
+  /** Perguntas extras do evento (formulário personalizado). */
+  fields?: FormField[];
   maxPartySize: number;
   source: "site" | "qr";
   openedAt: number;
@@ -174,6 +179,8 @@ export function RegistrationForm({
         </fieldset>
       ) : null}
 
+      <CustomQuestions fields={fields} errors={err} />
+
       {askPartySize ? (
         <div className="flex flex-col gap-2">
           <label htmlFor="partySize" className="text-[15px] font-extrabold">
@@ -245,6 +252,7 @@ export function RegistrationForm({
                         É a primeira vez dessa pessoa
                       </label>
                     ) : null}
+                    <CustomQuestions fields={fields} person={n} errors={err} />
                   </fieldset>
                 );
               })}
@@ -263,8 +271,8 @@ export function RegistrationForm({
             className="mt-0.5 size-5 shrink-0 accent-ink"
           />
           <span>
-            Autorizo a igreja a usar meu nome e WhatsApp{partySize > 1 ? " (e os de quem vem comigo)" : ""} só pra
-            falar sobre este evento. Os dados são apagados {RETENTION_DAYS} dias depois dele.
+            Autorizo a igreja a usar meu nome e WhatsApp{fields.some((f) => f.type !== "info") ? ", as respostas acima" : ""}
+            {partySize > 1 ? " (e os dados de quem vem comigo)" : ""} só pra organizar este evento. Os dados são apagados {RETENTION_DAYS} dias depois dele.
           </span>
         </label>
         <FieldError id="consent-error" message={err?.consent} />

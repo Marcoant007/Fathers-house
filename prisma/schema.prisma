@@ -275,6 +275,8 @@ model Event {
   registrationClosesAt DateTime?           @map("registration_closes_at") @db.Timestamptz(6) // null = até o início
   askPartySize         Boolean             @default(false) @map("ask_party_size")
   askFirstTime         Boolean             @default(false) @map("ask_first_time")
+  /// Perguntas extras do formulário (estilo Google Forms). Formato em src/lib/event-form.ts.
+  formFields           Json                @default("[]") @map("form_fields")
   registrations        EventRegistration[]
 
   categoryId  String?      @map("category_id") @db.Uuid
@@ -369,6 +371,8 @@ model EventRegistration {
   seenAt      DateTime?          @map("seen_at") @db.Timestamptz(6) // equipe já viu (contador de novos)
   consentAt   DateTime           @map("consent_at") @db.Timestamptz(6)
   createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  /// Respostas das perguntas extras do evento: { [idDaPergunta]: texto | lista de ids de opção | número | sim/não }.
+  answers     Json               @default("{}")
 
   // Acompanhante: inscrição própria (nome + WhatsApp) ligada a quem inscreveu.
   groupLeaderId String?             @map("group_leader_id") @db.Uuid

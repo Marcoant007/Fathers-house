@@ -29,6 +29,15 @@ import { RegistrationShareButtons } from "@/components/admin/RegistrationShareBu
 import { PageHeader } from "@/components/admin/ui/PageHeader";
 import { StatCard, StatStrip } from "@/components/admin/ui/StatCard";
 import { HowItWorks } from "@/components/admin/ui/HowItWorks";
+import {
+  answerableFields,
+  fieldsFor,
+  formatAnswer,
+  matchesAnswer,
+  readAnswersJson,
+  readFormFields,
+  summarizeAnswers,
+} from "@/lib/event-form";
 
 export const metadata: Metadata = { title: "Inscritos" };
 
@@ -53,7 +62,7 @@ export default async function InscritosPage({
   searchParams,
 }: {
   params: Promise<{ eventId: string }>;
-  searchParams: Promise<{ filtro?: string; busca?: string }>;
+  searchParams: Promise<{ filtro?: string; busca?: string; resposta?: string }>;
 }) {
   const { eventId } = await params;
   const query = await searchParams;
@@ -103,7 +112,20 @@ export default async function InscritosPage({
     (f) => event.askFirstTime || (f !== "primeira-vez" && f !== "ja-frequenta")
   );
   const counts = countByFilter(registrations, search);
-  const shown = filterRegistrations(registrations, filter, search);
+
+  // Perguntas extras (formulário personalizado): respostas na lista + resumo por opção.
+  const fields = readFormFields(event.formFields);
+  const answerable = answerableFields(fields);
+  const summary = summarizeAnswers(fields, confirmed);
+  // "?resposta=<idPergunta>.<opção>" vem do resumo ("Ver quem").
+  const [answerFieldId, answerKey] = (query.resposta ?? "").split(".");
+  const answerField = answerKey ? fields.find((f) => f.id === answerFieldId) : undefined;
+  const answerLabel = answerField
+    ? summary.find((s) => s.field.id === answerField.id)?.rows.find((row) => row.key === answerKey)?.label
+    : undefined;
+  const shown = filterRegistrations(registrations, filter, search).filter(
+    (r) => !answerField || matchesAnswer(answerField, r.answers, answerKey)
+  );
   const notes = groupNotes(registrations);
   // Quem veio com cada pessoa (pra excluir o grupo junto, ou avisar que não dá).
   const members = new Map<string, typeof registrations>();
@@ -112,12 +134,13 @@ export default async function InscritosPage({
   }
   // Hoje cada pessoa é uma linha; a coluna "Pessoas" só aparece pras inscrições antigas (2+ numa linha).
   const showPartySize = registrations.some((r) => r.partySize > 1);
-  const filtering = filter !== "todos" || search !== "";
+  const filtering = filter !== "todos" || search !== "" || !!answerField;
   const basePath = `/backstage/inscricoes/${event.id}`;
-  const hrefFor = (f: RegistrationFilter) => {
+  const hrefFor = (f: RegistrationFilter, resposta?: string) => {
     const qs = new URLSearchParams();
     if (f !== "todos") qs.set("filtro", f);
     if (search) qs.set("busca", search);
+    if (resposta) qs.set("resposta", resposta);
     const s = qs.toString();
     return s ? `${basePath}?${s}` : basePath;
   };
@@ -205,10 +228,69 @@ export default async function InscritosPage({
         )}
       </StatStrip>
 
+      {summary.length > 0 && confirmed.length > 0 ? (
+        <section aria-labelledby="resumo-respostas" className="flex flex-col gap-3">
+          <h2 id="resumo-respostas" className="text-lg font-extrabold">
+            Resumo das respostas
+          </h2>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {summary.map(({ field, total, rows }) => {
+              const max = Math.max(1, ...rows.map((row) => row.count));
+              return (
+                <Panel key={field.id} className="flex flex-col gap-3">
+                  <div>
+                    <p className="font-extrabold">{field.label}</p>
+                    <p className="text-sm text-soft">
+                      {total} {total === 1 ? "pessoa respondeu" : "pessoas responderam"}
+                    </p>
+                  </div>
+                  <ul className="flex flex-col gap-2">
+                    {rows.map((row) => {
+                      const key = `${field.id}.${row.key}`;
+                      const active = answerField?.id === field.id && answerKey === row.key;
+                      return (
+                        <li key={row.key} className="flex items-center gap-3">
+                          <div className="flex min-w-0 flex-1 flex-col gap-1">
+                            <div className="flex items-baseline justify-between gap-2 text-sm">
+                              <span className="truncate font-bold">{row.label}</span>
+                              <span className="font-extrabold tabular-nums">{row.count}</span>
+                            </div>
+                            <div className="h-2 overflow-hidden rounded-full bg-sand">
+                              <div
+                                className="h-full rounded-full bg-tint-teal-ink"
+                                style={{ width: `${(100 * row.count) / max}%` }}
+                              />
+                            </div>
+                          </div>
+                          {row.count > 0 ? (
+                            <Link
+                              href={active ? hrefFor(filter) : hrefFor(filter, key)}
+                              aria-current={active ? "true" : undefined}
+                              className={cn(
+                                "inline-flex min-h-10 shrink-0 items-center rounded-full border-2 px-3 text-xs font-extrabold",
+                                active ? "border-tint-teal-ink bg-tint-teal-ink text-paper" : "border-line hover:border-ink"
+                              )}
+                            >
+                              {active ? "Mostrando" : "Ver quem"}
+                              <span className="sr-only"> escolheu {row.label}</span>
+                            </Link>
+                          ) : null}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </Panel>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+
       {registrations.length > 0 ? (
         <div className="flex flex-col gap-4">
           <form action={basePath} className="flex flex-wrap items-end gap-3">
             {filter !== "todos" ? <input type="hidden" name="filtro" value={filter} /> : null}
+            {answerField ? <input type="hidden" name="resposta" value={`${answerField.id}.${answerKey}`} /> : null}
             <label className="flex min-w-64 flex-1 flex-col gap-1 sm:max-w-md">
               <span className="sr-only">Procurar pessoa</span>
               <input
@@ -262,6 +344,19 @@ export default async function InscritosPage({
                 );
               })}
             </ul>
+            {answerField ? (
+              <p className="flex flex-wrap items-center gap-2 text-sm">
+                <span>
+                  Só quem respondeu <b>{answerField.label}</b>: <b>{answerLabel ?? "—"}</b>
+                </span>
+                <Link
+                  href={hrefFor(filter)}
+                  className="inline-flex min-h-10 items-center rounded-full border-2 border-line px-3 text-xs font-extrabold hover:border-ink"
+                >
+                  Tirar este filtro
+                </Link>
+              </p>
+            ) : null}
           </nav>
         </div>
       ) : null}
@@ -274,7 +369,8 @@ export default async function InscritosPage({
             <p className="text-soft">
               Ninguém encontrado
               {filter !== "todos" ? ` em “${FILTER_LABELS[filter]}”` : ""}
-              {search ? ` com “${search}”` : ""}.
+              {search ? ` com “${search}”` : ""}
+              {answerField ? ` que responderam “${answerLabel ?? ""}”` : ""}.
             </p>
             <Link
               href={basePath}
@@ -291,6 +387,7 @@ export default async function InscritosPage({
                 <th className="px-6 py-4">WhatsApp</th>
                 {showPartySize ? <th className="px-6 py-4">Pessoas</th> : null}
                 {event.askFirstTime ? <th className="px-6 py-4">1ª vez</th> : null}
+                {answerable.length > 0 ? <th className="px-6 py-4">Respostas</th> : null}
                 <th className="px-6 py-4">Inscrição</th>
                 <th className="px-6 py-4">Ações</th>
               </tr>
@@ -334,6 +431,30 @@ export default async function InscritosPage({
                         ) : (
                           "—"
                         )}
+                      </td>
+                    ) : null}
+                    {answerable.length > 0 ? (
+                      <td className="max-w-80 px-6 py-4 align-top text-sm">
+                        {(() => {
+                          const answers = readAnswersJson(r.answers);
+                          // Acompanhante só responde as perguntas "pra cada pessoa".
+                          const asked = answerableFields(fieldsFor(fields, r.groupLeaderId ? 2 : 1));
+                          const lines = asked
+                            .map((f) => ({ f, text: formatAnswer(f, answers[f.id]) }))
+                            .filter((line) => line.text);
+                          return lines.length > 0 ? (
+                            <dl className="flex flex-col gap-0.5">
+                              {lines.map(({ f, text }) => (
+                                <div key={f.id}>
+                                  <dt className="inline text-soft">{f.label}: </dt>
+                                  <dd className="inline font-bold break-words">{text}</dd>
+                                </div>
+                              ))}
+                            </dl>
+                          ) : (
+                            <span className="text-soft">—</span>
+                          );
+                        })()}
                       </td>
                     ) : null}
                     <td className="px-6 py-4 text-sm text-soft">

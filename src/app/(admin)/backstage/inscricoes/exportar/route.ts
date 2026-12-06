@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { audit } from "@/lib/auth-and-audit";
 import { formatPhone, groupNotes } from "@/lib/registration-rules";
 import { SITE_NAME } from "@/lib/site-config";
+import { answerableFields, formatAnswer, readAnswersJson, readFormFields } from "@/lib/event-form";
 import {
   canSeeRegistrations,
   getEventRegistrations,
@@ -20,7 +21,7 @@ const TIME_ZONE = "America/Sao_Paulo";
 const dateTime = new Intl.DateTimeFormat("pt-BR", { timeZone: TIME_ZONE, dateStyle: "short", timeStyle: "short" });
 const dayMonth = new Intl.DateTimeFormat("pt-BR", { timeZone: TIME_ZONE, day: "2-digit", month: "2-digit" });
 
-type EventForSheet = { id: string; title: string; startsAt: Date };
+type EventForSheet = { id: string; title: string; startsAt: Date; formFields: unknown };
 
 /** Nome de aba do Excel: até 31 caracteres, sem []:*?/\ e sem repetir. */
 function sheetName(event: EventForSheet, used: Set<string>): string {
@@ -34,6 +35,7 @@ function sheetName(event: EventForSheet, used: Set<string>): string {
 
 async function addEventSheet(workbook: ExcelJS.Workbook, event: EventForSheet, used: Set<string>) {
   const registrations = await getEventRegistrations(event.id);
+  const fields = answerableFields(readFormFields(event.formFields));
   const sheet = workbook.addWorksheet(sheetName(event, used), { views: [{ state: "frozen", ySplit: 1 }] });
   sheet.columns = [
     { header: "Nome", key: "name", width: 32 },
@@ -45,6 +47,8 @@ async function addEventSheet(workbook: ExcelJS.Workbook, event: EventForSheet, u
     { header: "Presença", key: "present", width: 11 },
     { header: "Veio por", key: "source", width: 10 },
     { header: "Inscrito em", key: "createdAt", width: 18 },
+    // Uma coluna por pergunta extra do formulário do evento.
+    ...fields.map((f) => ({ header: f.label, key: `q_${f.id}`, width: Math.min(40, Math.max(14, f.label.length + 2)) })),
   ];
   sheet.getRow(1).font = { bold: true };
   const notes = groupNotes(registrations);
@@ -59,6 +63,7 @@ async function addEventSheet(workbook: ExcelJS.Workbook, event: EventForSheet, u
       present: r.checkedInAt ? "Sim" : "",
       source: r.source === "qr" ? "QR code" : "Site",
       createdAt: dateTime.format(r.createdAt),
+      ...Object.fromEntries(fields.map((f) => [`q_${f.id}`, formatAnswer(f, readAnswersJson(r.answers)[f.id])])),
     });
   }
   const confirmed = registrations.filter((r) => r.status === "CONFIRMED");
@@ -95,7 +100,7 @@ export async function GET(request: Request) {
   if (eventId) {
     const event = await prisma.event.findUnique({
       where: { id: eventId },
-      select: { id: true, title: true, slug: true, startsAt: true, ministryId: true },
+      select: { id: true, title: true, slug: true, startsAt: true, ministryId: true, formFields: true },
     });
     if (!event || !canSeeRegistrations(actor, event)) return new Response("Não encontrado", { status: 404 });
 
@@ -120,7 +125,7 @@ export async function GET(request: Request) {
   const events = await prisma.event.findMany({
     where: { ...visibleEventsWhere(actor), registrationMode: "INTERNAL", startsAt: { gte: start, lt: end } },
     orderBy: { startsAt: "asc" },
-    select: { id: true, title: true, startsAt: true },
+    select: { id: true, title: true, startsAt: true, formFields: true },
   });
 
   let count = 0;

@@ -8,6 +8,7 @@ import { buildGoogleCalendarUrl } from "@/lib/ics";
 import { registrationState, spotsLeft } from "@/lib/registration-rules";
 import { takenSpots } from "@/lib/registrations";
 import { RegistrationForm } from "@/components/site/RegistrationForm";
+import { readFormFields } from "@/lib/event-form";
 
 /** Hora em que o formulário foi entregue (anti-robô: envio rápido demais é recusado). Uma vez por requisição. */
 function renderedAt() {
@@ -82,6 +83,7 @@ export default async function InscricaoPage({
           slug={event.slug}
           askPartySize={event.askPartySize}
           askFirstTime={event.askFirstTime}
+          fields={readFormFields(event.formFields)}
           maxPartySize={Math.min(left ?? 20, 20)}
           source={origem === "qr" ? "qr" : "site"}
           openedAt={renderedAt()}
