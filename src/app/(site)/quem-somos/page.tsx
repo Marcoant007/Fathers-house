@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Eyebrow } from "@/components/site/Eyebrow";
-import { SITE_NAME, SITE_CITY } from "@/lib/site-config";
+import { CHURCH_LEGAL_INFO, SITE_NAME, SITE_CITY } from "@/lib/site-config";
 
 export const metadata: Metadata = { title: "Quem somos" };
 
@@ -43,6 +43,28 @@ export default function QuemSomosPage() {
             cuidando de cada pessoa e conduzindo a comunidade com integridade e cuidado.
           </p>
         </div>
+      </div>
+
+      <div className="flex flex-col gap-6 border-t border-line pt-10">
+        <h2 className="text-xl font-extrabold uppercase">Dados institucionais</h2>
+        <dl className="grid grid-cols-1 gap-6 text-[15px] sm:grid-cols-2">
+          <div>
+            <dt className="font-extrabold">Razão social</dt>
+            <dd className="mt-1 text-soft">{CHURCH_LEGAL_INFO.legalName}</dd>
+          </div>
+          <div>
+            <dt className="font-extrabold">CNPJ</dt>
+            <dd className="mt-1 text-soft">{CHURCH_LEGAL_INFO.cnpj}</dd>
+          </div>
+          <div>
+            <dt className="font-extrabold">Natureza jurídica</dt>
+            <dd className="mt-1 text-soft">{CHURCH_LEGAL_INFO.legalNature}</dd>
+          </div>
+          <div>
+            <dt className="font-extrabold">Data de abertura no CNPJ</dt>
+            <dd className="mt-1 text-soft">{CHURCH_LEGAL_INFO.registrationDate}</dd>
+          </div>
+        </dl>
       </div>
     </section>
   );

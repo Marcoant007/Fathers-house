@@ -12,6 +12,14 @@ export const SITE_TAGLINE = "Uma casa firme, de portas abertas.";
 export const SITE_DESCRIPTION = `${SITE_TAGLINE} Igreja Família Alicerce, em Vitória (ES): cultos, agenda, avisos e ministérios.`;
 export const SITE_CITY = "Vitória";
 
+/** Dados institucionais do comprovante de inscrição fornecido pela igreja. */
+export const CHURCH_LEGAL_INFO = {
+  legalName: "FAMILIA ALICERCE",
+  cnpj: "65.117.278/0001-99",
+  registrationDate: "12/02/2026",
+  legalNature: "Organização Religiosa",
+} as const;
+
 /** Fotos da Home quando ninguém escolheu outra em Aparência. */
 export const DEFAULT_HERO_IMAGE = "/culto-images/pastor-telmo-martinello-1.jpeg";
 export const DEFAULT_ABOUT_IMAGE = "/culto-images/pastor-telmo-martinello-1.jpeg";

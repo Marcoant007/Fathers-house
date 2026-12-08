@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getSiteSettings } from "@/lib/queries/site-settings";
 import { LogoGlyph } from "@/components/site/Logo";
-import { SITE_NAME, SITE_TAGLINE } from "@/lib/site-config";
+import { CHURCH_LEGAL_INFO, SITE_NAME, SITE_TAGLINE } from "@/lib/site-config";
 
 const NAV_LINKS = [
   { href: "/quem-somos", label: "Quem somos" },
@@ -136,10 +136,11 @@ export async function Footer() {
 
       {/* pb maior no celular: o botão do tira-dúvidas fica flutuando no canto. */}
       <div className="border-t border-on-accent/20">
-        <div className="container-site flex flex-col gap-2 py-6 pb-24 text-sm sm:flex-row sm:items-center sm:gap-6 md:pb-6">
+        <div className="container-site flex flex-col gap-2 py-6 pb-24 text-sm sm:flex-row sm:flex-wrap sm:items-center sm:gap-6 md:pb-6">
           <span>
             © {currentYear()} {SITE_NAME}
           </span>
+          <span>CNPJ: {CHURCH_LEGAL_INFO.cnpj}</span>
           <Link href="/backstage" className="inline-flex min-h-11 items-center font-semibold underline-offset-4 hover:underline">
             Área da equipe
           </Link>
