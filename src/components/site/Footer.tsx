@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getSiteSettings } from "@/lib/queries/site-settings";
 import { LogoGlyph } from "@/components/site/Logo";
-import { CHURCH_LEGAL_INFO, SITE_NAME, SITE_TAGLINE } from "@/lib/site-config";
+import { CHURCH_LEGAL_INFO, DEVELOPER_CREDIT, SITE_NAME, SITE_TAGLINE } from "@/lib/site-config";
 
 const NAV_LINKS = [
   { href: "/quem-somos", label: "Quem somos" },
@@ -144,6 +144,14 @@ export async function Footer() {
           <Link href="/backstage" className="inline-flex min-h-11 items-center font-semibold underline-offset-4 hover:underline">
             Área da equipe
           </Link>
+          <a
+            href={DEVELOPER_CREDIT.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center self-start text-xs font-normal underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 sm:ml-auto"
+          >
+            Desenvolvido por {DEVELOPER_CREDIT.name}
+          </a>
         </div>
       </div>
     </footer>
