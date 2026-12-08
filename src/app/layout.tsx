@@ -1,6 +1,7 @@
 // src/app/layout.tsx — fonte, Clerk e tema dinâmico
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
+import { Suspense } from "react";
 import { Montserrat } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { ClerkProvider } from "@clerk/nextjs";
@@ -8,6 +9,7 @@ import { ptBR } from "@clerk/localizations";
 import { prisma } from "@/lib/prisma";
 import { accentVars, DEFAULT_ACCENT, DEFAULT_COLOR_STYLE, isColorStyle, sitePalette } from "@/lib/theme";
 import { SITE_NAME, SITE_DESCRIPTION } from "@/lib/site-config";
+import { GoogleAnalytics } from "@/components/site/GoogleAnalytics";
 import "./globals.css";
 
 const montserrat = Montserrat({
@@ -39,6 +41,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {children}
         </ClerkProvider>
         <Analytics />
+        <Suspense fallback={null}>
+          <GoogleAnalytics />
+        </Suspense>
       </body>
     </html>
   );

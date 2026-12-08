@@ -11,6 +11,7 @@ import { cn } from "cn";
 import { LogoGlyph, LogoMark } from "@/components/site/Logo";
 import { answer, getSuggestions } from "@/lib/assistant/engine";
 import type { AssistantKnowledge, AssistantLink } from "@/lib/assistant/types";
+import { trackEvent } from "@/lib/analytics";
 
 type Message = {
   id: number;
@@ -82,6 +83,7 @@ export function AssistantWidget() {
     const text = question.trim().slice(0, 300);
     if (!text || !knowledge) return;
     const reply = answer(text, knowledge);
+    trackEvent("assistant_question");
     setMessages((prev) => [
       ...prev.map((m) => ({ ...m, showSuggestions: false })),
       { id: nextId.current++, from: "user", text },
@@ -272,7 +274,10 @@ export function AssistantWidget() {
         ref={launcherRef}
         type="button"
         onClick={() => {
-          if (!open) prefetch();
+          if (!open) {
+            prefetch();
+            trackEvent("assistant_open");
+          }
           setOpen(!open);
         }}
         onPointerEnter={prefetch}

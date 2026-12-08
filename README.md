@@ -106,6 +106,40 @@ pnpm prisma studio
 
 ---
 
+## Google Analytics
+
+O site usa o contêiner `GTM-MW7Q2KVK`, vinculado ao GA4 `G-HDQC91GPEC`. Os IDs
+públicos ficam em `src/lib/site-config.ts`; não é necessária uma chave secreta.
+O Vercel Analytics continua instalado.
+
+O contêiner já tem medição automática de páginas e histórico habilitada. A aplicação
+não envia outro `page_view`, para evitar duplicação ao navegar com o Next.js.
+O script é carregado nas páginas públicas; a coleta do GA4 é interrompida no painel,
+login, API e escalas. A integração acompanha também:
+
+| Evento | Ação |
+| --- | --- |
+| `navigation_click` | Link entre páginas públicas |
+| `whatsapp_click`, `email_click`, `phone_click` | Contato |
+| `map_click`, `social_click`, `outbound_click` | Mapa, redes e outros sites |
+| `registration_click` | Abrir inscrição interna ou externa |
+| `registration_complete` | Nova inscrição confirmada pelo servidor; não conta duplicadas |
+| `calendar_click` | Adicionar evento à agenda |
+| `pix_copy` | Chave copiada com sucesso |
+| `button_click` | Outros botões, com região e identificador fixo, sem texto digitado |
+| `assistant_open`, `assistant_question` | Abrir e usar o tira-dúvidas, sem conteúdo das mensagens |
+| `scroll_depth` | 25%, 50%, 75% e 90% de rolagem por visita à página |
+
+Os parâmetros dos eventos próprios não incluem nomes, telefones, e-mails de visitantes,
+campos de formulário ou mensagens. Destinos de links são reduzidos ao domínio ou caminho
+público, sem query string ou fragmento. As visualizações automáticas seguem as
+configurações de medição avançada do Google, inclusive parâmetros de campanha nas URLs.
+
+Após publicar a atualização, use **Testar instalação** na tela do Google e confira
+**Relatórios → Tempo real** enquanto navega e clica no site. Para conferir o caminho
+entre páginas, use **Explorar → Exploração de caminhos**. Eventos novos podem demorar
+a aparecer nos relatórios consolidados. O envio depende de o navegador permitir o script.
+
 ## Estrutura
 
 ```

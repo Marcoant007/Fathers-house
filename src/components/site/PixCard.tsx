@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { Button } from "@/components/site/Button";
+import { trackEvent } from "@/lib/analytics";
 
 /** Chave Pix com botão de copiar — o botão mesmo confirma ("Chave copiada!"), sem depender de toast. */
 export function PixCard({ pixKey }: { pixKey: string }) {
@@ -11,6 +12,7 @@ export function PixCard({ pixKey }: { pixKey: string }) {
   async function handleCopy() {
     try {
       await navigator.clipboard.writeText(pixKey);
+      trackEvent("pix_copy");
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     } catch {
@@ -24,7 +26,7 @@ export function PixCard({ pixKey }: { pixKey: string }) {
         <p className="label-caps">Dízimos e ofertas por Pix</p>
         <p className="text-2xl font-black break-all md:text-[28px]">{pixKey}</p>
       </div>
-      <Button variant="dark" onClick={handleCopy} className="self-start">
+      <Button variant="dark" onClick={handleCopy} className="self-start" data-analytics="pix_copy">
         {copied ? <Check size={18} strokeWidth={2.5} aria-hidden="true" /> : <Copy size={18} strokeWidth={2} aria-hidden="true" />}
         <span aria-live="polite">{copied ? "Chave copiada!" : "Copiar chave Pix"}</span>
       </Button>

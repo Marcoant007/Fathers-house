@@ -17,6 +17,7 @@ export function RegisterButton({
   return (
     <Button
       variant={variant}
+      data-analytics="registration_click"
       className={className}
       render={
         link.external ? <a href={link.href} target="_blank" rel="noopener noreferrer" /> : <Link href={link.href} />

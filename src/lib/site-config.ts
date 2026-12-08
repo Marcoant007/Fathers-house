@@ -12,6 +12,9 @@ export const SITE_TAGLINE = "Uma casa firme, de portas abertas.";
 export const SITE_DESCRIPTION = `${SITE_TAGLINE} Igreja Família Alicerce, em Vitória (ES): cultos, agenda, avisos e ministérios.`;
 export const SITE_CITY = "Vitória";
 
+export const GOOGLE_TAG_ID = "GTM-MW7Q2KVK";
+export const GOOGLE_ANALYTICS_ID = "G-HDQC91GPEC";
+
 export const DEVELOPER_CREDIT = {
   name: "Marco Antônio",
   url: "https://marcoantdev.vercel.app/",

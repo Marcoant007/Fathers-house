@@ -1,7 +1,7 @@
 "use client";
 
 import { onPhoneInput } from "@/lib/phone-mask";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CalendarPlus, CheckCircle2 } from "lucide-react";
 import { cn } from "cn";
@@ -11,6 +11,7 @@ import { useFormSubmit } from "@/lib/use-form-submit";
 import { FIRST_TIME_QUESTION } from "@/lib/site-config";
 import { CustomQuestions } from "@/components/site/CustomQuestions";
 import type { FormField } from "@/lib/event-form";
+import { trackEvent } from "@/lib/analytics";
 
 const inputClass = (error?: string) =>
   cn(
@@ -54,6 +55,13 @@ export function RegistrationForm({
   );
   const { formProps, fieldErrors } = useFormSubmit(state, formAction);
   const [partySize, setPartySize] = useState(1);
+  const tracked = useRef(false);
+  useEffect(() => {
+    if (state?.ok && !state.already && !tracked.current) {
+      tracked.current = true;
+      trackEvent("registration_complete", { event_slug: slug });
+    }
+  }, [state, slug]);
 
   if (state?.ok) {
     return (
