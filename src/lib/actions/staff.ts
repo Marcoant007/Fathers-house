@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { clerkClient } from "@clerk/nextjs/server";
+import { headers } from "next/headers";
 import { getActor, requireRole, audit } from "@/lib/auth-and-audit";
 import { inviteMemberSchema, grantRoleSchema } from "@/lib/schemas/staff";
 import { prisma } from "@/lib/prisma";
@@ -16,6 +17,14 @@ function flatten(error: { issues: { path: PropertyKey[]; message: string }[] }) 
     if (!out[key]) out[key] = issue.message;
   }
   return out;
+}
+
+/** Endereço do site de onde o convite foi enviado (localhost em dev, o domínio em produção). */
+async function siteOrigin() {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
+  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+  return `${proto}://${host}`;
 }
 
 const ROLE_LABELS: Record<Role, string> = { ADMIN: "Admin", MIDIA: "Mídia", LIDER: "Líder" };
@@ -57,6 +66,9 @@ export async function inviteMember(_prev: StaffActionState, formData: FormData):
     const clerk = await clerkClient();
     await clerk.invitations.createInvitation({
       emailAddress: data.email,
+      // Sem isso, quem aceita cai na página do Clerk ("Welcome… cannot redirect
+      // to your application") em vez de voltar pro site e criar a senha aqui.
+      redirectUrl: `${await siteOrigin()}/aceitar-convite`,
       publicMetadata: { pendingRoles, pendingEvents: events.map((e) => e.id) },
     });
   } catch {

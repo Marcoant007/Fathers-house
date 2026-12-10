@@ -5,6 +5,7 @@ import "server-only";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
+import { applyPendingAccess } from "@/lib/pending-access";
 import type { AuditAction, AuditEntity, Prisma, Role } from "@/generated/prisma/client";
 import { describeRoles, diff, hasRole, isEditor } from "@/lib/access";
 
@@ -45,15 +46,20 @@ export async function getActor() {
 
   if (!member) {
     const u = await currentUser();
-    member = await prisma.staffMember.create({
-      data: {
+    // upsert: o webhook pode estar criando a mesma pessoa agora.
+    const created = await prisma.staffMember.upsert({
+      where: { clerkUserId: userId },
+      create: {
         clerkUserId: userId,
         name: [u?.firstName, u?.lastName].filter(Boolean).join(" ") || "Sem nome",
         email: u?.primaryEmailAddress?.emailAddress ?? `${userId}@sem-email`,
         imageUrl: u?.imageUrl,
       },
-      include: ROLES_INCLUDE,
+      update: {},
     });
+    // Webhook não chegou (ou falhou): dá aqui os papéis escolhidos no convite.
+    await applyPendingAccess(created, u?.publicMetadata);
+    member = await prisma.staffMember.findUniqueOrThrow({ where: { id: created.id }, include: ROLES_INCLUDE });
   }
   if (!member.active) throw new Error("Acesso desativado");
   return member;
