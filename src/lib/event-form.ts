@@ -143,6 +143,31 @@ export function fieldsFor(fields: FormField[], person: number): FormField[] {
   return person === 1 ? fields : fields.filter((f) => f.perPerson);
 }
 
+/**
+ * Acompanhante só responde as perguntas "pra cada pessoa"; nas outras (ex.:
+ * horário) vale a resposta de quem fez a inscrição do grupo. Devolve cada
+ * inscrição com as respostas já completadas assim, pra resumo, filtro, lista
+ * e planilha contarem o grupo todo.
+ */
+export function withGroupAnswers<T extends { id: string; groupLeaderId: string | null; answers: unknown }>(
+  fields: FormField[],
+  rows: T[]
+): T[] {
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const shared = fields.filter((f) => !f.perPerson).map((f) => f.id);
+  return rows.map((r) => {
+    const leader = r.groupLeaderId ? byId.get(r.groupLeaderId) : undefined;
+    if (!leader) return r;
+    const own = readAnswersJson(r.answers);
+    const leaderAnswers = readAnswersJson(leader.answers);
+    const inherited: Answers = {};
+    for (const id of shared) {
+      if (own[id] === undefined && leaderAnswers[id] !== undefined) inherited[id] = leaderAnswers[id];
+    }
+    return Object.keys(inherited).length > 0 ? { ...r, answers: { ...inherited, ...own } } : r;
+  });
+}
+
 type FormLike = { getAll(name: string): FormDataEntryValue[] };
 
 /**

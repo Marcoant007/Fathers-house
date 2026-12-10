@@ -31,12 +31,12 @@ import { StatCard, StatStrip } from "@/components/admin/ui/StatCard";
 import { HowItWorks } from "@/components/admin/ui/HowItWorks";
 import {
   answerableFields,
-  fieldsFor,
   formatAnswer,
   matchesAnswer,
   readAnswersJson,
   readFormFields,
   summarizeAnswers,
+  withGroupAnswers,
 } from "@/lib/event-form";
 
 export const metadata: Metadata = { title: "Inscritos" };
@@ -73,7 +73,8 @@ export default async function InscritosPage({
   if (!event || !canSeeRegistrations(actor, event)) notFound();
 
   await purgeExpiredRegistrations();
-  const registrations = await getEventRegistrations(event.id);
+  // Acompanhante herda as respostas que não são "por pessoa" (ex.: horário), pra contar no resumo.
+  const registrations = withGroupAnswers(readFormFields(event.formFields), await getEventRegistrations(event.id));
   // Guarda quem era novo antes de marcar como visto, pra destacar nesta visita.
   const newIds = new Set(registrations.filter((r) => !r.seenAt).map((r) => r.id));
   if (newIds.size > 0) await markRegistrationsSeen(event.id);
@@ -437,9 +438,8 @@ export default async function InscritosPage({
                       <td className="max-w-80 px-6 py-4 align-top text-sm">
                         {(() => {
                           const answers = readAnswersJson(r.answers);
-                          // Acompanhante só responde as perguntas "pra cada pessoa".
-                          const asked = answerableFields(fieldsFor(fields, r.groupLeaderId ? 2 : 1));
-                          const lines = asked
+                          // Acompanhante mostra também as respostas herdadas de quem inscreveu.
+                          const lines = answerable
                             .map((f) => ({ f, text: formatAnswer(f, answers[f.id]) }))
                             .filter((line) => line.text);
                           return lines.length > 0 ? (

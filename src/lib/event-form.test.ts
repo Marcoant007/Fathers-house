@@ -8,6 +8,7 @@ import {
   readAnswers,
   readFormFields,
   summarizeAnswers,
+  withGroupAnswers,
   type FormField,
 } from "./event-form";
 
@@ -129,6 +130,16 @@ describe("formatAnswer / resumo / filtro", () => {
     expect(s.rows.map((r) => r.count)).toEqual([1, 2]);
     expect(summary.find((x) => x.field.id === "simnao01")!.rows.map((r) => r.count)).toEqual([1, 1]);
     expect(summary.some((x) => x.field.id === "idade001")).toBe(false);
+  });
+  it("acompanhante herda as respostas que não são por pessoa", () => {
+    const rows = withGroupAnswers(fields, [
+      { id: "a", groupLeaderId: null, answers: { camisa01: "optm0001", simnao01: true } },
+      { id: "b", groupLeaderId: "a", answers: {} },
+    ]);
+    const summary = summarizeAnswers(fields, rows);
+    const total = (id: string) => summary.find((x) => x.field.id === id)!.total;
+    expect(total("camisa01")).toBe(1); // camisa é "por pessoa": acompanhante responde a sua
+    expect(total("simnao01")).toBe(yes.perPerson ? 1 : 2);
   });
   it("filtra por resposta", () => {
     expect(matchesAnswer(shirt, { camisa01: "optm0001" }, "optm0001")).toBe(true);

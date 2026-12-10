@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { audit } from "@/lib/auth-and-audit";
 import { formatPhone, groupNotes } from "@/lib/registration-rules";
 import { SITE_NAME } from "@/lib/site-config";
-import { answerableFields, formatAnswer, readAnswersJson, readFormFields } from "@/lib/event-form";
+import { answerableFields, formatAnswer, readAnswersJson, readFormFields, withGroupAnswers } from "@/lib/event-form";
 import {
   canSeeRegistrations,
   getEventRegistrations,
@@ -34,8 +34,10 @@ function sheetName(event: EventForSheet, used: Set<string>): string {
 }
 
 async function addEventSheet(workbook: ExcelJS.Workbook, event: EventForSheet, used: Set<string>) {
-  const registrations = await getEventRegistrations(event.id);
-  const fields = answerableFields(readFormFields(event.formFields));
+  const allFields = readFormFields(event.formFields);
+  const fields = answerableFields(allFields);
+  // Acompanhante herda as respostas que não são "por pessoa" (ex.: horário).
+  const registrations = withGroupAnswers(allFields, await getEventRegistrations(event.id));
   const sheet = workbook.addWorksheet(sheetName(event, used), { views: [{ state: "frozen", ySplit: 1 }] });
   sheet.columns = [
     { header: "Nome", key: "name", width: 32 },
