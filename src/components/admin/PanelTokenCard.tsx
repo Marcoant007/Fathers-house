@@ -70,7 +70,7 @@ export function PanelTokenCard({ setAt }: { setAt: Date | null }) {
         <DialogTrigger className="self-start rounded-full border-2 border-ink px-6 py-3 text-[15px] font-extrabold disabled:opacity-50">
           Gerar novo token
         </DialogTrigger>
-        <DialogContent>
+        <DialogContent variant="center">
           <DialogHeader>
             <DialogTitle>Gerar novo token?</DialogTitle>
           </DialogHeader>

@@ -35,7 +35,7 @@ export function SaveSuccessDialog({ messages = DEFAULT_MESSAGES }: { messages?: 
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && close()}>
-      <DialogContent className="flex flex-col items-center gap-4 py-8 text-center">
+      <DialogContent variant="center" className="flex flex-col items-center gap-4 py-8 text-center">
         <div className="flex size-14 items-center justify-center rounded-full bg-success/10 text-success">
           <CheckCircle2 size={32} strokeWidth={2} aria-hidden="true" />
         </div>

@@ -49,7 +49,7 @@ export function ApprovalActions({
         <DialogTrigger className="rounded-full border-2 border-ink px-6 py-3 text-[15px] font-extrabold">
           Devolver
         </DialogTrigger>
-        <DialogContent>
+        <DialogContent variant="center">
           <DialogHeader>
             <DialogTitle>Devolver {entityLabel}</DialogTitle>
           </DialogHeader>

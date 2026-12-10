@@ -9,7 +9,7 @@ import type { MaritalStatus, SundayShift, VolunteerAvailability } from "@/genera
 import { MARITAL_LABELS, ageOn } from "@/lib/volunteer-details";
 import { FormField, fieldInputClass } from "@/components/admin/FormField";
 import { BackgroundCheckReveal } from "@/components/admin/BackgroundCheckReveal";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import {
   addVolunteer,
   removeFromMinistry,
@@ -52,7 +52,7 @@ export function VolunteerDialog({ trigger, triggerClassName, ...props }: Props) 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger className={triggerClassName}>{trigger}</DialogTrigger>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>
             {props.person ? `Editar ${props.person.name}` : `Adicionar à equipe de ${props.ministryName}`}
@@ -242,7 +242,7 @@ function VolunteerForm({
         </div>
       ) : null}
 
-      <div className="flex flex-col-reverse gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
+      <DialogFooter className="gap-3 sm:items-center sm:justify-between">
         {person ? <RemoveFromTeam person={person} ministryName={ministryName} onDone={onDone} /> : <span />}
         <button
           type="submit"
@@ -253,7 +253,7 @@ function VolunteerForm({
           {pending ? <LoaderCircle size={18} strokeWidth={2} aria-hidden="true" className="animate-spin" /> : null}
           {person ? "Salvar alterações" : "Adicionar à equipe"}
         </button>
-      </div>
+      </DialogFooter>
     </form>
   );
 }

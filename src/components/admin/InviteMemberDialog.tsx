@@ -107,7 +107,7 @@ export function InviteMemberDialog({
               Marque os ministérios que a pessoa lidera. Ela cuida de tudo deles (voluntários, antecedentes, escala,
               inscrições) e envia eventos e avisos para a Mídia aprovar. Não mexe na cara do site.
             </p>
-            <div className="grid max-h-64 grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {ministries.map((ministry) => (
                 <label
                   key={ministry.id}
@@ -134,7 +134,7 @@ export function InviteMemberDialog({
                 Pra quem organiza um evento mas não é líder de ministério (ex.: Família Run). Vê só as inscrições
                 desse evento, nada mais do painel.
               </p>
-              <div className="flex max-h-48 flex-col gap-2 overflow-y-auto pr-1">
+              <div className="flex flex-col gap-2">
                 {events.map((event) => (
                   <label
                     key={event.id}

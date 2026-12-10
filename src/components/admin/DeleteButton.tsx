@@ -91,7 +91,7 @@ export function DeleteButton({
           <Trash2 size={18} strokeWidth={2} aria-hidden="true" />
         )}
       </DialogTrigger>
-      <DialogContent showCloseButton={!pending}>
+      <DialogContent variant="center" showCloseButton={!pending}>
         <DialogHeader>
           <DialogTitle>Excluir “{itemTitle}”?</DialogTitle>
         </DialogHeader>

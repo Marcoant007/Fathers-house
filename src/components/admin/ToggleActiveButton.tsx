@@ -58,7 +58,7 @@ export function ToggleActiveButton({
         >
           Desativar
         </DialogTrigger>
-        <DialogContent>
+        <DialogContent variant="center">
           <DialogHeader>
             <DialogTitle>Desativar acesso de {staffName}?</DialogTitle>
           </DialogHeader>

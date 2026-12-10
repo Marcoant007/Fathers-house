@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { CalendarPlus, LoaderCircle } from "lucide-react";
 import { FormField, fieldInputClass } from "@/components/admin/FormField";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { createRosterPeriod, type RosterPeriodActionState } from "@/lib/actions/roster-periods";
 import { monthLabel, suggestedDeadline } from "@/lib/roster-period";
 import { useFormSubmit } from "@/lib/use-form-submit";
@@ -90,6 +90,7 @@ function OpenForm({ months, onDone }: { months: string[]; onDone: () => void }) 
         <p className="text-sm text-soft">Até as 23h59 desse dia. Depois dá pra mudar o prazo.</p>
       </FormField>
 
+      <DialogFooter>
       <button
         type="submit"
         disabled={pending || !month}
@@ -99,6 +100,7 @@ function OpenForm({ months, onDone }: { months: string[]; onDone: () => void }) 
         {pending ? <LoaderCircle size={18} strokeWidth={2} aria-hidden="true" className="animate-spin" /> : null}
         Abrir escala
       </button>
+      </DialogFooter>
     </form>
   );
 }

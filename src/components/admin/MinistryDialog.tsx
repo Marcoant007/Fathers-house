@@ -65,7 +65,7 @@ export function MinistryDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger className={triggerClassName}>{trigger}</DialogTrigger>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{ministry ? "Editar ministério" : "Novo ministério"}</DialogTitle>
         </DialogHeader>

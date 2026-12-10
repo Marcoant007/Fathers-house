@@ -56,7 +56,7 @@ export function LiveDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger className={triggerClassName}>{trigger}</DialogTrigger>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{live ? "Editar transmissão" : "Nova transmissão"}</DialogTitle>
         </DialogHeader>

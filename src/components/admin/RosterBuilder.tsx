@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Eraser, EyeOff, LoaderCircle, Send, Sparkles } from "lucide-react";
 import { fieldInputClass } from "@/components/admin/FormField";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { clearRoster, setRosterPublished, suggestRosterAction } from "@/lib/actions/roster-assignments";
 import { WhatsAppIcon, whatsappButtonClass } from "@/components/icons/WhatsAppIcon";
 
@@ -209,7 +209,7 @@ export function SuggestRosterDialog({
       <DialogTrigger className="inline-flex min-h-11 items-center gap-2 rounded-full bg-accent px-5 text-sm font-extrabold text-on-accent">
         <Sparkles size={16} strokeWidth={2} aria-hidden="true" /> Sugerir escala automática
       </DialogTrigger>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Sugerir escala · {ministryName}</DialogTitle>
         </DialogHeader>
@@ -345,6 +345,7 @@ function SuggestForm({
         </fieldset>
       ) : null}
 
+      <DialogFooter>
       <button
         type="submit"
         disabled={pending}
@@ -353,6 +354,7 @@ function SuggestForm({
         {pending ? spinner : <Sparkles size={16} strokeWidth={2} aria-hidden="true" />}
         Montar sugestão
       </button>
+      </DialogFooter>
     </form>
   );
 }
