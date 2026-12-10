@@ -3,9 +3,18 @@
 import { useActionState, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { CalendarPlus, LoaderCircle } from "lucide-react";
+import { CalendarPlus } from "lucide-react";
 import { FormField, fieldInputClass } from "@/components/admin/FormField";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { ChoicePill, FormError, FormStep, SubmitButton } from "@/components/admin/ui/FormKit";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { createRosterPeriod, type RosterPeriodActionState } from "@/lib/actions/roster-periods";
 import { monthLabel, suggestedDeadline } from "@/lib/roster-period";
 import { useFormSubmit } from "@/lib/use-form-submit";
@@ -21,6 +30,10 @@ export function OpenRosterPeriodDialog({ months, triggerClassName }: { months: s
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Abrir escala do mês</DialogTitle>
+          <DialogDescription className="text-[15px] text-soft">
+            O painel monta a lista de cultos do mês a partir de <b className="text-ink">Cultos</b> e cria um link pra
+            você mandar nos grupos. Cada voluntário digita o WhatsApp e marca quando pode servir.
+          </DialogDescription>
         </DialogHeader>
         <OpenForm months={months} onDone={() => setOpen(false)} />
       </DialogContent>
@@ -47,59 +60,51 @@ function OpenForm({ months, onDone }: { months: string[]; onDone: () => void }) 
   const { formProps, fieldErrors } = useFormSubmit(state, formAction);
 
   return (
-    <form {...formProps} className="flex flex-col gap-5">
-      <p className="text-[15px] text-soft">
-        O painel monta a lista de cultos do mês a partir de <b className="text-ink">Cultos</b> e cria um link pra você
-        mandar nos grupos. Cada voluntário digita o WhatsApp e marca quando pode servir.
-      </p>
-      {state?.error ? (
-        <p role="alert" className="text-sm font-bold text-danger">
-          {state.error}
-        </p>
-      ) : null}
+    <form {...formProps} className="flex flex-col gap-8 pt-2">
+      <FormError message={state?.error} />
 
-      <FormField label="Mês" htmlFor="month" error={fieldErrors?.month}>
-        <select
-          id="month"
-          name="month"
-          value={month}
-          onChange={(e) => {
-            setMonth(e.target.value);
-            setDeadline(suggestedDeadline(e.target.value));
-          }}
-          className={fieldInputClass(!!fieldErrors?.month)}
-        >
-          {months.map((m) => (
-            <option key={m} value={m}>
-              {monthLabel(m).replace(/^./, (c) => c.toUpperCase())}
-            </option>
-          ))}
-        </select>
-      </FormField>
+      <FormStep n={1} title="Qual mês?">
+        <fieldset className="flex flex-col gap-2">
+          <legend className="sr-only">Mês</legend>
+          <div className="flex flex-wrap gap-2">
+            {months.map((m) => (
+              <ChoicePill
+                key={m}
+                type="radio"
+                name="month"
+                value={m}
+                checked={month === m}
+                onChange={() => {
+                  setMonth(m);
+                  setDeadline(suggestedDeadline(m));
+                }}
+              >
+                {monthLabel(m).replace(/^./, (c) => c.toUpperCase())}
+              </ChoicePill>
+            ))}
+          </div>
+          {fieldErrors?.month ? <p className="text-sm font-bold text-danger">{fieldErrors.month}</p> : null}
+        </fieldset>
+      </FormStep>
 
-      <FormField label="Prazo pra responder" htmlFor="deadline" error={fieldErrors?.deadline}>
-        <input
-          id="deadline"
-          name="deadline"
-          type="date"
-          value={deadline}
-          onChange={(e) => setDeadline(e.target.value)}
-          className={fieldInputClass(!!fieldErrors?.deadline)}
-          required
-        />
-        <p className="text-sm text-soft">Até as 23h59 desse dia. Depois dá pra mudar o prazo.</p>
-      </FormField>
+      <FormStep n={2} title="Até quando os voluntários respondem?" hint="Até as 23h59 desse dia. Depois dá pra mudar o prazo.">
+        <FormField label="Prazo pra responder" htmlFor="deadline" error={fieldErrors?.deadline}>
+          <input
+            id="deadline"
+            name="deadline"
+            type="date"
+            value={deadline}
+            onChange={(e) => setDeadline(e.target.value)}
+            className={fieldInputClass(!!fieldErrors?.deadline) + " w-48"}
+            required
+          />
+        </FormField>
+      </FormStep>
 
       <DialogFooter>
-      <button
-        type="submit"
-        disabled={pending || !month}
-        aria-busy={pending}
-        className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-ink px-6 text-[15px] font-extrabold text-paper disabled:opacity-70"
-      >
-        {pending ? <LoaderCircle size={18} strokeWidth={2} aria-hidden="true" className="animate-spin" /> : null}
-        Abrir escala
-      </button>
+        <SubmitButton pending={pending} disabled={!month} icon={CalendarPlus} pendingLabel="Abrindo…">
+          Abrir escala
+        </SubmitButton>
       </DialogFooter>
     </form>
   );

@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { LoaderCircle, Plus, Trash2 } from "lucide-react";
 import { fieldInputClass } from "@/components/admin/FormField";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { FormStep } from "@/components/admin/ui/FormKit";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { createMinistryFunction, deleteMinistryFunction, renameMinistryFunction } from "@/lib/actions/volunteers";
 
 type MinistryFunctionItem = { id: string; name: string; people: number };
@@ -30,23 +31,29 @@ export function MinistryFunctionsDialog({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Funções no {ministryName}</DialogTitle>
+          <DialogDescription className="text-[15px] text-soft">
+            O que cada pessoa faz dentro do ministério (ex.: Professor(a), Auxiliar, Som). Depois é só marcar as funções
+            de cada um em “Editar”.
+          </DialogDescription>
         </DialogHeader>
-        <p className="text-[15px] text-soft">
-          O que cada pessoa faz dentro do ministério (ex.: Professor(a), Auxiliar, Som). Depois é só marcar as funções
-          de cada um em “Editar”.
-        </p>
 
-        {functions.length === 0 ? (
-          <p className="rounded-xl bg-sand px-4 py-3 text-sm text-soft">Nenhuma função ainda.</p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {functions.map((f) => (
-              <FunctionRow key={`${f.id}:${f.name}`} item={f} />
-            ))}
-          </ul>
-        )}
+        <div className="flex flex-col gap-8 pt-2">
+          <FormStep n={1} title="Funções de agora" hint="Pra mudar o nome, é só editar e tocar em Salvar.">
+            {functions.length === 0 ? (
+              <p className="rounded-xl bg-sand px-4 py-3 text-sm text-soft">Nenhuma função ainda.</p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {functions.map((f) => (
+                  <FunctionRow key={`${f.id}:${f.name}`} item={f} />
+                ))}
+              </ul>
+            )}
+          </FormStep>
 
-        <AddFunction ministryId={ministryId} />
+          <FormStep n={2} title="Criar nova função">
+            <AddFunction ministryId={ministryId} />
+          </FormStep>
+        </div>
       </DialogContent>
     </Dialog>
   );
@@ -165,11 +172,11 @@ function AddFunction({ ministryId }: { ministryId: string }) {
           });
         });
       }}
-      className="flex items-end gap-2 border-t border-line pt-4"
+      className="flex items-end gap-2"
     >
       <div className="flex flex-1 flex-col gap-1.5">
-        <label htmlFor="new-function" className="text-sm font-extrabold">
-          Nova função
+        <label htmlFor="new-function" className="sr-only">
+          Nome da nova função
         </label>
         <input
           id="new-function"

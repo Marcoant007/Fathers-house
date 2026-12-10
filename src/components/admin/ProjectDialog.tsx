@@ -3,11 +3,14 @@
 import { useActionState, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import type { GivingProject } from "@/generated/prisma/client";
+import { Eye } from "lucide-react";
 import { FormField, fieldInputClass } from "@/components/admin/FormField";
+import { ChoiceCard, FormError, FormStep, SubmitButton } from "@/components/admin/ui/FormKit";
 import { ImageDrop } from "@/components/admin/ImageDrop";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -59,63 +62,57 @@ export function ProjectDialog({
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{project ? "Editar projeto" : "Novo projeto"}</DialogTitle>
+          <DialogDescription className="text-[15px] text-soft">
+            Aparece no carrossel de projetos do site (página inicial e Contribua).
+          </DialogDescription>
         </DialogHeader>
-        <form {...formProps} className="flex flex-col gap-4">
-          {state?.error ? <p className="text-sm font-bold text-danger">{state.error}</p> : null}
+        <form {...formProps} className="flex flex-col gap-8 pt-2">
+          <FormError message={state?.error} />
 
-          <FormField label="Foto do projeto" error={fieldErrors?.imagePath}>
-            <ImageDrop value={image} name="imagePath" pathPrefix="projetos" onChange={setImage} />
-            <p className="text-sm text-soft">
-              Foto deitada (horizontal) fica melhor: no site ela aparece larga, com o nome embaixo.
-            </p>
-          </FormField>
+          <FormStep n={1} title="Foto do projeto" hint="Foto deitada (horizontal) fica melhor: no site ela aparece larga, com o nome embaixo.">
+            <FormField label="Foto" error={fieldErrors?.imagePath}>
+              <ImageDrop value={image} name="imagePath" pathPrefix="projetos" onChange={setImage} />
+            </FormField>
+          </FormStep>
 
-          <FormField label="Nome do projeto" htmlFor="title" error={fieldErrors?.title}>
-            <input
-              id="title"
-              name="title"
-              placeholder="ex.: Espaço Gerações"
-              defaultValue={project?.title}
-              maxLength={80}
-              className={fieldInputClass(!!fieldErrors?.title)}
-              required
-            />
-          </FormField>
+          <FormStep n={2} title="Sobre o projeto">
+            <FormField label="Nome do projeto" htmlFor="title" error={fieldErrors?.title}>
+              <input
+                id="title"
+                name="title"
+                placeholder="ex.: Espaço Gerações"
+                defaultValue={project?.title}
+                maxLength={80}
+                className={fieldInputClass(!!fieldErrors?.title)}
+                required
+              />
+            </FormField>
+            <FormField label="Texto (opcional)" htmlFor="description" error={fieldErrors?.description}>
+              <textarea
+                id="description"
+                name="description"
+                rows={3}
+                maxLength={400}
+                placeholder="ex.: Um prédio só para as próximas gerações: Kids, Pré-teens e Jovens."
+                defaultValue={project?.description ?? ""}
+                className={fieldInputClass(!!fieldErrors?.description) + " h-auto py-3"}
+              />
+              <p className="text-sm text-soft">Uma ou duas frases. Aparece embaixo da foto.</p>
+            </FormField>
+          </FormStep>
 
-          <FormField label="Sobre o projeto (opcional)" htmlFor="description" error={fieldErrors?.description}>
-            <textarea
-              id="description"
-              name="description"
-              rows={3}
-              maxLength={400}
-              placeholder="ex.: Um prédio só para as próximas gerações: Kids, Pré-teens e Jovens."
-              defaultValue={project?.description ?? ""}
-              className={fieldInputClass(!!fieldErrors?.description) + " h-auto py-3"}
-            />
-            <p className="text-sm text-soft">Uma ou duas frases. Aparece embaixo da foto.</p>
-          </FormField>
-
-          <label className="flex min-h-11 cursor-pointer items-start gap-3 text-[15px]">
-            <input
-              type="checkbox"
+          <FormStep n={3} title="Publicar">
+            <ChoiceCard
+              icon={Eye}
               name="visible"
+              title="Mostrar no site"
+              hint="Desmarque pra tirar do carrossel sem apagar."
               defaultChecked={project?.visible ?? true}
-              className="mt-1 size-5 shrink-0 accent-ink"
             />
-            <span>
-              <span className="font-extrabold">Mostrar no site</span>
-              <span className="block text-sm text-soft">Desmarque pra tirar do carrossel sem apagar.</span>
-            </span>
-          </label>
+          </FormStep>
 
           <DialogFooter>
-            <button
-              type="submit"
-              disabled={pending}
-              className="rounded-full bg-ink px-6 py-3 text-[15px] font-extrabold text-paper disabled:opacity-50"
-            >
-              {pending ? "Salvando…" : "Salvar projeto"}
-            </button>
+            <SubmitButton pending={pending}>{project ? "Salvar projeto" : "Criar projeto"}</SubmitButton>
           </DialogFooter>
         </form>
       </DialogContent>

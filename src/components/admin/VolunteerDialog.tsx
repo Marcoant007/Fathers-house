@@ -4,12 +4,21 @@ import { onPhoneInput } from "@/lib/phone-mask";
 import { useActionState, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ChevronDown, LoaderCircle, UserMinus } from "lucide-react";
+import { Check, ChevronDown, LoaderCircle, UserMinus, UserPlus } from "lucide-react";
 import type { MaritalStatus, SundayShift, VolunteerAvailability } from "@/generated/prisma/client";
 import { MARITAL_LABELS, ageOn } from "@/lib/volunteer-details";
 import { FormField, fieldInputClass } from "@/components/admin/FormField";
 import { BackgroundCheckReveal } from "@/components/admin/BackgroundCheckReveal";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { ChoicePill, FormError, FormStep, SubmitButton } from "@/components/admin/ui/FormKit";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import {
   addVolunteer,
   removeFromMinistry,
@@ -57,6 +66,11 @@ export function VolunteerDialog({ trigger, triggerClassName, ...props }: Props) 
           <DialogTitle>
             {props.person ? `Editar ${props.person.name}` : `Adicionar à equipe de ${props.ministryName}`}
           </DialogTitle>
+          <DialogDescription className="text-[15px] text-soft">
+            {props.person
+              ? `Dados de quem serve no ${props.ministryName}. Usados pra montar a escala.`
+              : "Quem entra aqui pode ser escalado nos cultos."}
+          </DialogDescription>
         </DialogHeader>
         {/* O formulário só existe com o diálogo aberto: reabrir começa limpo, sem erro antigo. */}
         <VolunteerForm {...props} onDone={() => setOpen(false)} />
@@ -116,121 +130,85 @@ function VolunteerForm({
   const term = person?.termSigned === true ? "yes" : person?.termSigned === false ? "no" : "";
 
   return (
-    <form {...formProps} className="flex flex-col gap-5">
-      {state?.error ? (
-        <p role="alert" className="text-sm font-bold text-danger">
-          {state.error}
-        </p>
-      ) : null}
+    <form {...formProps} className="flex flex-col gap-8 pt-2">
+      <FormError message={state?.error} />
 
-      <FormField label="Nome" htmlFor="name" error={fieldErrors?.name}>
-        <input
-          id="name"
-          name="name"
-          defaultValue={person?.name}
-          maxLength={120}
-          autoComplete="off"
-          className={fieldInputClass(!!fieldErrors?.name)}
-          required
-        />
-      </FormField>
-
-      <FormField label="WhatsApp" htmlFor="phone" error={fieldErrors?.phone}>
-        <input
-          id="phone"
-          name="phone"
-          type="tel"
-          onInput={onPhoneInput}
-          inputMode="tel"
-          placeholder="(27) 99999-0000"
-          defaultValue={person?.phoneLabel ?? ""}
-          autoComplete="off"
-          className={fieldInputClass(!!fieldErrors?.phone)}
-        />
-        {!person ? (
-          <p className="text-sm text-soft">
-            Se a pessoa já serve em outro ministério, a gente reconhece pelo número e só adiciona ao {ministryName}.
-          </p>
-        ) : null}
-      </FormField>
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <FormField label="Disponibilidade" htmlFor="availability" error={fieldErrors?.availability}>
-          <select
-            id="availability"
-            name="availability"
-            defaultValue={person?.availability ?? ""}
-            className={fieldInputClass(!!fieldErrors?.availability)}
-          >
-            <option value="">Não informou</option>
-            {AVAILABILITY_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
+      <FormStep n={1} title="Quem é a pessoa?">
+        <FormField label="Nome" htmlFor="name" error={fieldErrors?.name}>
+          <input
+            id="name"
+            name="name"
+            defaultValue={person?.name}
+            maxLength={120}
+            autoComplete="off"
+            className={fieldInputClass(!!fieldErrors?.name)}
+            required
+          />
         </FormField>
-        <FormField label="No domingo" htmlFor="sundayShift" error={fieldErrors?.sundayShift}>
-          <select
-            id="sundayShift"
-            name="sundayShift"
-            defaultValue={person?.sundayShift ?? ""}
-            className={fieldInputClass(!!fieldErrors?.sundayShift)}
-          >
-            <option value="">Não informou</option>
-            {SUNDAY_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
+        <FormField label="WhatsApp" htmlFor="phone" error={fieldErrors?.phone}>
+          <input
+            id="phone"
+            name="phone"
+            type="tel"
+            onInput={onPhoneInput}
+            inputMode="tel"
+            placeholder="(27) 99999-0000"
+            defaultValue={person?.phoneLabel ?? ""}
+            autoComplete="off"
+            className={fieldInputClass(!!fieldErrors?.phone)}
+          />
+          {!person ? (
+            <p className="text-sm text-soft">
+              Se a pessoa já serve em outro ministério, a gente reconhece pelo número e só adiciona ao {ministryName}.
+            </p>
+          ) : null}
         </FormField>
-      </div>
+      </FormStep>
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1.5 text-sm font-extrabold">Termo de voluntariado</legend>
-        <div className="flex flex-wrap gap-2">
-          {TERM_OPTIONS.map((o) => (
-            <label
-              key={o.label}
-              className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-2 border-line px-4 text-sm font-extrabold has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-paper"
-            >
-              <input type="radio" name="termSigned" value={o.value} defaultChecked={term === o.value} className="sr-only" />
-              {o.label}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <FormStep n={2} title="Quando pode servir?">
+        <PillGroup
+          legend="Disponibilidade"
+          name="availability"
+          options={AVAILABILITY_OPTIONS}
+          value={person?.availability ?? ""}
+          error={fieldErrors?.availability}
+        />
+        <PillGroup
+          legend="No domingo"
+          name="sundayShift"
+          options={SUNDAY_OPTIONS}
+          value={person?.sundayShift ?? ""}
+          error={fieldErrors?.sundayShift}
+        />
+      </FormStep>
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1.5 text-sm font-extrabold">Funções no {ministryName}</legend>
-        {functions.length === 0 ? (
-          <p className="text-sm text-soft">
-            {ministryName} ainda não tem funções cadastradas. Crie em “Funções”, ao lado de “Adicionar pessoa”.
-          </p>
-        ) : (
-          <>
-            <p className="text-sm text-soft">Marque uma ou mais. Pode deixar em branco.</p>
-            <div className="flex flex-wrap gap-2">
-              {functions.map((f) => (
-                <label
-                  key={f.id}
-                  className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-2 border-line px-4 text-sm font-extrabold has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-paper"
-                >
-                  <input
-                    type="checkbox"
+      <FormStep n={3} title={`No ${ministryName}`}>
+        <PillGroup legend="Termo de voluntariado" name="termSigned" options={TERM_OPTIONS} value={term} noBlank />
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1 text-sm font-extrabold">Funções</legend>
+          {functions.length === 0 ? (
+            <p className="text-sm text-soft">
+              {ministryName} ainda não tem funções cadastradas. Crie em “Funções”, ao lado de “Adicionar pessoa”.
+            </p>
+          ) : (
+            <>
+              <p className="text-sm text-soft">Marque uma ou mais. Pode deixar em branco.</p>
+              <div className="flex flex-wrap gap-2">
+                {functions.map((f) => (
+                  <ChoicePill
+                    key={f.id}
                     name="functionIds"
                     value={f.id}
                     defaultChecked={person?.functionIds.includes(f.id)}
-                    className="sr-only"
-                  />
-                  {f.name}
-                </label>
-              ))}
-            </div>
-          </>
-        )}
-      </fieldset>
+                  >
+                    {f.name}
+                  </ChoicePill>
+                ))}
+              </div>
+            </>
+          )}
+        </fieldset>
+      </FormStep>
 
       <MoreDetails person={person} fieldErrors={fieldErrors} />
 
@@ -244,17 +222,44 @@ function VolunteerForm({
 
       <DialogFooter className="gap-3 sm:items-center sm:justify-between">
         {person ? <RemoveFromTeam person={person} ministryName={ministryName} onDone={onDone} /> : <span />}
-        <button
-          type="submit"
-          disabled={pending}
-          aria-busy={pending}
-          className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-ink px-6 text-[15px] font-extrabold text-paper disabled:cursor-wait disabled:opacity-80"
-        >
-          {pending ? <LoaderCircle size={18} strokeWidth={2} aria-hidden="true" className="animate-spin" /> : null}
+        <SubmitButton pending={pending} icon={person ? Check : UserPlus}>
           {person ? "Salvar alterações" : "Adicionar à equipe"}
-        </button>
+        </SubmitButton>
       </DialogFooter>
     </form>
+  );
+}
+
+/** Escolha única em pílulas, com "Não informou" (valor vazio) no fim. */
+function PillGroup({
+  legend,
+  name,
+  options,
+  value,
+  error,
+  noBlank,
+}: {
+  legend: string;
+  name: string;
+  options: readonly { value: string; label: string }[];
+  value: string;
+  error?: string;
+  /** As opções já incluem o valor vazio. */
+  noBlank?: boolean;
+}) {
+  const all = noBlank ? options : [...options, { value: "", label: "Não informou" }];
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="mb-1 text-sm font-extrabold">{legend}</legend>
+      <div className="flex flex-wrap gap-2">
+        {all.map((o) => (
+          <ChoicePill key={o.label} type="radio" name={name} value={o.value} defaultChecked={value === o.value}>
+            {o.label}
+          </ChoicePill>
+        ))}
+      </div>
+      {error ? <p className="text-sm font-bold text-danger">{error}</p> : null}
+    </fieldset>
   );
 }
 

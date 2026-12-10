@@ -102,7 +102,7 @@ function DialogContent({
         )}
         {...props}
       >
-        <div className="flex flex-1 flex-col gap-5 overflow-y-auto overscroll-contain p-6 [&>form]:flex-1">
+        <div className="flex flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-6 pb-6 has-[[data-slot=dialog-footer]]:pb-0 [&>form]:flex-1">
           {children}
         </div>
         {closeButton}
@@ -116,7 +116,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="dialog-header"
       className={cn(
-        "flex flex-col gap-2 group-data-[variant=side]/dialog:sticky group-data-[variant=side]/dialog:top-0 group-data-[variant=side]/dialog:z-10 group-data-[variant=side]/dialog:-mx-6 group-data-[variant=side]/dialog:-mt-6 group-data-[variant=side]/dialog:border-b group-data-[variant=side]/dialog:border-line group-data-[variant=side]/dialog:bg-popover group-data-[variant=side]/dialog:px-6 group-data-[variant=side]/dialog:pt-5 group-data-[variant=side]/dialog:pb-4 group-data-[variant=side]/dialog:pr-16",
+        "flex flex-col gap-2 group-data-[variant=side]/dialog:sticky group-data-[variant=side]/dialog:top-0 group-data-[variant=side]/dialog:z-10 group-data-[variant=side]/dialog:-mx-6 group-data-[variant=side]/dialog:border-b group-data-[variant=side]/dialog:border-line group-data-[variant=side]/dialog:bg-popover group-data-[variant=side]/dialog:px-6 group-data-[variant=side]/dialog:pt-5 group-data-[variant=side]/dialog:pb-4 group-data-[variant=side]/dialog:pr-16",
         className
       )}
       {...props}
@@ -138,7 +138,7 @@ function DialogFooter({
       className={cn(
         "-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 sm:flex-row sm:justify-end",
         // No painel lateral: grudado embaixo, sempre visível.
-        "group-data-[variant=side]/dialog:sticky group-data-[variant=side]/dialog:bottom-0 group-data-[variant=side]/dialog:z-10 group-data-[variant=side]/dialog:-mx-6 group-data-[variant=side]/dialog:-mb-6 group-data-[variant=side]/dialog:mt-auto group-data-[variant=side]/dialog:rounded-none group-data-[variant=side]/dialog:border-line group-data-[variant=side]/dialog:bg-popover group-data-[variant=side]/dialog:px-6 group-data-[variant=side]/dialog:py-4",
+        "group-data-[variant=side]/dialog:sticky group-data-[variant=side]/dialog:bottom-0 group-data-[variant=side]/dialog:z-10 group-data-[variant=side]/dialog:-mx-6 group-data-[variant=side]/dialog:mb-0 group-data-[variant=side]/dialog:mt-auto group-data-[variant=side]/dialog:rounded-none group-data-[variant=side]/dialog:border-line group-data-[variant=side]/dialog:bg-popover group-data-[variant=side]/dialog:px-6 group-data-[variant=side]/dialog:py-4",
         className
       )}
       {...props}

@@ -3,9 +3,18 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Eraser, EyeOff, LoaderCircle, Send, Sparkles } from "lucide-react";
+import { Eraser, EyeOff, ListPlus, LoaderCircle, RotateCcw, Send, Sparkles } from "lucide-react";
 import { fieldInputClass } from "@/components/admin/FormField";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { ChoiceCard, FormStep, SubmitButton } from "@/components/admin/ui/FormKit";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { clearRoster, setRosterPublished, suggestRosterAction } from "@/lib/actions/roster-assignments";
 import { WhatsAppIcon, whatsappButtonClass } from "@/components/icons/WhatsAppIcon";
 
@@ -212,6 +221,10 @@ export function SuggestRosterDialog({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Sugerir escala · {ministryName}</DialogTitle>
+          <DialogDescription className="text-[15px] text-soft">
+            O sistema escolhe primeiro quem marcou que pode, dividindo igual. Quem não respondeu só entra se faltar
+            gente, e quem disse que não pode nunca entra. Depois você ajusta à mão.
+          </DialogDescription>
         </DialogHeader>
         <SuggestForm
           periodId={periodId}
@@ -246,7 +259,7 @@ function SuggestForm({
 
   return (
     <form
-      className="flex flex-col gap-5"
+      className="flex flex-col gap-8 pt-2"
       onSubmit={(e) => {
         e.preventDefault();
         run(
@@ -268,13 +281,9 @@ function SuggestForm({
         );
       }}
     >
-      <p className="text-[15px] text-soft">
-        O sistema escolhe primeiro quem marcou que pode, dividindo igual. Quem não respondeu só entra se faltar gente, e
-        quem disse que não pode nunca entra. Depois você ajusta à mão.
-      </p>
-
+      <FormStep n={1} title="Quantas pessoas cada culto precisa?" hint={single ? undefined : "0 = essa função não entra na sugestão."}>
       <fieldset className="flex flex-col gap-3">
-        <legend className="mb-2 text-sm font-extrabold">Quantas pessoas cada culto precisa?</legend>
+        <legend className="sr-only">Pessoas por culto</legend>
         {needs.map((n) => (
           <div key={n.key} className="flex items-center justify-between gap-3">
             <label htmlFor={`need-${n.key || "all"}`} className="text-[15px] font-bold">
@@ -292,12 +301,13 @@ function SuggestForm({
             />
           </div>
         ))}
-        {!single ? <p className="text-xs text-soft">0 = essa função não entra na sugestão.</p> : null}
       </fieldset>
+      </FormStep>
 
+      <FormStep n={2} title="Quantas vezes cada pessoa serve no mês?">
       <div className="flex flex-col gap-1.5">
         <label htmlFor="max-per-weekday" className="text-sm font-extrabold">
-          Máximo de vezes por pessoa no mês
+          Máximo por pessoa
         </label>
         <input
           id="max-per-weekday"
@@ -314,46 +324,37 @@ function SuggestForm({
           Manhã e noite do mesmo domingo, a sugestão não junta.
         </p>
       </div>
+      </FormStep>
 
       {hasAssignments ? (
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 text-sm font-extrabold">Já tem gente escalada. O que fazer?</legend>
-          {(
-            [
-              ["fill", "Só completar as vagas que faltam", "Mantém quem você já escalou."],
-              ["redo", "Refazer do zero", "Tira todo mundo dos cultos que ainda não passaram e monta de novo."],
-            ] as const
-          ).map(([key, title, hint]) => (
-            <label
-              key={key}
-              className="flex cursor-pointer items-start gap-3 rounded-2xl border-2 border-line p-3 has-[:checked]:border-ink"
-            >
-              <input
-                type="radio"
-                name="mode"
-                value={key}
-                checked={mode === key}
-                onChange={() => setMode(key)}
-                className="mt-1 size-4 accent-current"
-              />
-              <span className="flex flex-col">
-                <span className="text-[15px] font-extrabold">{title}</span>
-                <span className="text-sm text-soft">{hint}</span>
-              </span>
-            </label>
-          ))}
-        </fieldset>
+        <FormStep n={3} title="Já tem gente escalada. O que fazer?">
+          <ChoiceCard
+            type="radio"
+            name="mode"
+            value="fill"
+            icon={ListPlus}
+            title="Só completar as vagas que faltam"
+            hint="Mantém quem você já escalou."
+            checked={mode === "fill"}
+            onChange={() => setMode("fill")}
+          />
+          <ChoiceCard
+            type="radio"
+            name="mode"
+            value="redo"
+            icon={RotateCcw}
+            title="Refazer do zero"
+            hint="Tira todo mundo dos cultos que ainda não passaram e monta de novo."
+            checked={mode === "redo"}
+            onChange={() => setMode("redo")}
+          />
+        </FormStep>
       ) : null}
 
       <DialogFooter>
-      <button
-        type="submit"
-        disabled={pending}
-        className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-ink px-5 font-extrabold text-paper disabled:opacity-60"
-      >
-        {pending ? spinner : <Sparkles size={16} strokeWidth={2} aria-hidden="true" />}
-        Montar sugestão
-      </button>
+        <SubmitButton pending={pending} icon={Sparkles} pendingLabel="Montando…">
+          Montar sugestão
+        </SubmitButton>
       </DialogFooter>
     </form>
   );
