@@ -29,5 +29,5 @@ export const CHURCH_LEGAL_INFO = {
 } as const;
 
 /** Fotos da Home quando ninguém escolheu outra em Aparência. */
-export const DEFAULT_HERO_IMAGE = "/culto-images/pastor-telmo-martinello-1.jpeg";
-export const DEFAULT_ABOUT_IMAGE = "/culto-images/pastor-telmo-martinello-1.jpeg";
+export const DEFAULT_HERO_IMAGE = "/ministerios/louvor.jpg";
+export const DEFAULT_ABOUT_IMAGE = "/ministerios/casais.jpg";

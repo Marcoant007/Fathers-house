@@ -6,6 +6,7 @@ import { siteSettingsSchema } from "@/lib/schemas/site-settings";
 import { DEFAULT_ACCENT } from "@/lib/theme";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
+import { homeAppearanceSchema, aboutAppearanceSchema } from "@/lib/schemas/page-appearance";
 
 export type SiteSettingsActionState =
   | { error?: string; fieldErrors?: Record<string, string>; redirectTo?: undefined }
@@ -44,12 +45,27 @@ export async function updateSiteSettings(
   });
   if (!parsed.success) return { error: "Confira os campos.", fieldErrors: flatten(parsed.error) };
   const data = parsed.data;
+  // Ausência dos campos mantém compatibilidade com formulários anteriores.
+  const appearances: { homeAppearance?: Prisma.InputJsonValue; aboutAppearance?: Prisma.InputJsonValue } = {};
+  for (const [key, schema] of [["homeAppearance", homeAppearanceSchema], ["aboutAppearance", aboutAppearanceSchema]] as const) {
+    const value = formData.get(key);
+    if (value === null) continue;
+    let json: unknown;
+    try {
+      if (typeof value !== "string" || value.length > 500_000) throw new Error();
+      json = JSON.parse(value);
+    } catch { return { error: "Configuração inválida. Confira os conteúdos da página.", fieldErrors: { [key]: "Não foi possível ler a configuração." } }; }
+    const result = schema.safeParse(json);
+    if (!result.success) return { error: "Confira os conteúdos da página.", fieldErrors: { [key]: [...new Set(result.error.issues.map((issue) => issue.message))].join(" · ") } };
+    appearances[key] = result.data as Prisma.InputJsonValue;
+  }
 
   await prisma.$transaction(async (tx) => {
     const before = await tx.siteSettings.findUniqueOrThrow({ where: { id: 1 } });
     const after = await tx.siteSettings.update({
       where: { id: 1 },
       data: {
+        ...appearances,
         accentColor: data.accentColor,
         colorStyle: data.colorStyle,
         address: data.address || null,

@@ -14,9 +14,14 @@ import { DEFAULT_ACCENT, DEFAULT_COLOR_STYLE, isColorStyle, type ColorStyle } fr
 import { ColorStylePicker } from "@/components/admin/ColorStylePicker";
 import { updateSiteSettings, type SiteSettingsActionState } from "@/lib/actions/site-settings";
 import { useFormSubmit } from "@/lib/use-form-submit";
+import { readHomeAppearance, readAboutAppearance } from "@/lib/page-appearance";
+import { HomeEditor } from "@/components/admin/appearance/HomeEditor";
+import { AboutEditor } from "@/components/admin/appearance/AboutEditor";
+import { PagePreview } from "@/components/admin/appearance/PagePreview";
+import type { ExampleRequest } from "@/components/admin/appearance/preview-examples";
 
 
-export function AparenciaForm({ settings }: { settings: SiteSettings }) {
+export function AparenciaForm({ settings, nextServiceLabel }: { settings: SiteSettings; nextServiceLabel: string | null }) {
   const router = useRouter();
   // Qual botão foi clicado vem no próprio envio (name="intent" nos botões).
   const boundAction = (prev: SiteSettingsActionState, formData: FormData) =>
@@ -29,15 +34,35 @@ export function AparenciaForm({ settings }: { settings: SiteSettings }) {
   );
   const [heroImage, setHeroImage] = useState<string | null>(settings.heroImagePath);
   const [aboutImage, setAboutImage] = useState<string | null>(settings.aboutImagePath);
+  const [home, setHome] = useState(() => readHomeAppearance(settings.homeAppearance));
+  const [about, setAbout] = useState(() => readAboutAppearance(settings.aboutAppearance));
+  const [tab, setTab] = useState("identity");
+  const [exampleRequest, setExampleRequest] = useState<ExampleRequest>();
+  const tabs = [{ key: "identity", label: "Identidade visual" }, { key: "home", label: "Página inicial" }, { key: "about", label: "Quem somos" }];
 
   useEffect(() => {
     if (state?.redirectTo) router.push(state.redirectTo);
   }, [state, router]);
 
   return (
-    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_360px]">
+    <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-[minmax(0,1fr)_440px]">
       <form {...formProps} className="flex flex-col gap-8">
         {state?.error ? <p className="text-sm font-bold text-danger">{state.error}</p> : null}
+        {fieldErrors?.homeAppearance ? <p role="alert" className="text-sm font-bold text-danger">Página inicial: {fieldErrors.homeAppearance}</p> : null}
+        {fieldErrors?.aboutAppearance ? <p role="alert" className="text-sm font-bold text-danger">Quem somos: {fieldErrors.aboutAppearance}</p> : null}
+        <input type="hidden" name="homeAppearance" value={JSON.stringify(home)} />
+        <input type="hidden" name="aboutAppearance" value={JSON.stringify(about)} />
+        <input type="hidden" name="heroImagePath" value={heroImage || ""} />
+        <input type="hidden" name="aboutImagePath" value={aboutImage || ""} />
+        <div role="tablist" aria-label="Configurações de aparência" className="flex flex-wrap gap-2">
+          {tabs.map((item, index) => <button type="button" role="tab" key={item.key} id={`appearance-tab-${item.key}`} aria-controls={`appearance-panel-${item.key}`} aria-selected={tab === item.key} tabIndex={tab === item.key ? 0 : -1}
+            onClick={() => setTab(item.key)} onKeyDown={(event) => {
+              const next = event.key === "ArrowRight" ? (index + 1) % tabs.length : event.key === "ArrowLeft" ? (index + tabs.length - 1) % tabs.length : event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : -1;
+              if (next >= 0) { event.preventDefault(); setTab(tabs[next].key); document.getElementById(`appearance-tab-${tabs[next].key}`)?.focus(); }
+            }} className={`min-h-11 rounded-full border-2 px-5 text-sm font-extrabold ${tab === item.key ? "border-ink bg-ink text-paper" : "border-line bg-card"}`}>{item.label}</button>)}
+        </div>
+        <div hidden={tab !== "identity"} role="tabpanel" id="appearance-panel-identity" aria-labelledby="appearance-tab-identity">
+        <div className="flex flex-col gap-8">
 
         <section className="flex flex-col gap-4">
           <h2 className="text-lg font-extrabold">Cor de destaque</h2>
@@ -55,36 +80,6 @@ export function AparenciaForm({ settings }: { settings: SiteSettings }) {
           </div>
           <ColorStylePicker color={color} value={colorStyle} onChange={setColorStyle} />
           {fieldErrors?.colorStyle ? <p className="text-sm font-bold text-danger">{fieldErrors.colorStyle}</p> : null}
-        </section>
-
-        <section className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1">
-            <h2 className="text-lg font-extrabold">Fotos da página inicial</h2>
-            <p className="text-sm text-soft">
-              Use foto deitada (horizontal), de boa qualidade, até 5 MB. Sem foto escolhida, o site usa a foto
-              padrão mostrada ao lado. Depois de trocar, clique em “Aplicar no site”.
-            </p>
-          </div>
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <HomePhotoField
-              label="Foto do topo"
-              hint="A grande, no começo da página, com o “Próximo culto” por cima."
-              name="heroImagePath"
-              value={heroImage}
-              onChange={setHeroImage}
-              fallback={DEFAULT_HERO_IMAGE}
-              error={fieldErrors?.heroImagePath}
-            />
-            <HomePhotoField
-              label="Foto do “Quem somos”"
-              hint="No bloco “Uma família construída sobre a Rocha”."
-              name="aboutImagePath"
-              value={aboutImage}
-              onChange={setAboutImage}
-              fallback={DEFAULT_ABOUT_IMAGE}
-              error={fieldErrors?.aboutImagePath}
-            />
-          </div>
         </section>
 
         <section className="flex flex-col gap-4">
@@ -192,6 +187,17 @@ export function AparenciaForm({ settings }: { settings: SiteSettings }) {
           </Link>
           .
         </p>
+        </div>
+        </div>
+        <div hidden={tab !== "home"} role="tabpanel" id="appearance-panel-home" aria-labelledby="appearance-tab-home">
+          <div className="flex flex-col gap-8">
+            <HomeEditor value={home} onChange={(value) => { setHome(value); if (value.model !== home.model) setExampleRequest(undefined); }} onExample={(model) => setExampleRequest((previous) => ({ page: "home", model, id: (previous?.id ?? 0) + 1 }))} classicFields={<HomePhotoField label="Foto do topo" hint="A fotografia do modelo clássico, com o próximo culto por cima." value={heroImage} onChange={setHeroImage} fallback={DEFAULT_HERO_IMAGE} error={fieldErrors?.heroImagePath} />} />
+            <HomePhotoField label="Foto do bloco Quem somos na página inicial" hint="No bloco Uma família construída sobre a Rocha. Independente do modelo do topo." value={aboutImage} onChange={setAboutImage} fallback={DEFAULT_ABOUT_IMAGE} error={fieldErrors?.aboutImagePath} />
+          </div>
+        </div>
+        <div hidden={tab !== "about"} role="tabpanel" id="appearance-panel-about" aria-labelledby="appearance-tab-about">
+          <AboutEditor value={about} onChange={(value) => { setAbout(value); if (value.model !== about.model) setExampleRequest(undefined); }} onExample={(model) => setExampleRequest((previous) => ({ page: "about", model, id: (previous?.id ?? 0) + 1 }))} />
+        </div>
 
         <div className="flex flex-wrap gap-3">
           <button
@@ -216,9 +222,10 @@ export function AparenciaForm({ settings }: { settings: SiteSettings }) {
         </div>
       </form>
 
-      <div className="flex flex-col gap-3">
+      <div className="sticky top-6 flex min-w-0 flex-col gap-3">
         <p className="label-caps text-soft">Prévia</p>
-        <ThemePreview color={color} colorStyle={colorStyle} />
+        {tab === "identity" ? <ThemePreview color={color} colorStyle={colorStyle} /> : null}
+        <PagePreview page={tab === "about" ? "about" : "home"} color={color} colorStyle={colorStyle} home={home} about={about} exampleRequest={exampleRequest} homeAboutImage={aboutImage || DEFAULT_ABOUT_IMAGE} classic={{ imageSrc: heroImage || DEFAULT_HERO_IMAGE, address: settings.address, nextServiceLabel }} />
       </div>
     </div>
   );
@@ -227,7 +234,6 @@ export function AparenciaForm({ settings }: { settings: SiteSettings }) {
 function HomePhotoField({
   label,
   hint,
-  name,
   value,
   onChange,
   fallback,
@@ -235,7 +241,6 @@ function HomePhotoField({
 }: {
   label: string;
   hint: string;
-  name: string;
   value: string | null;
   onChange: (url: string | null) => void;
   fallback: string;
@@ -245,7 +250,7 @@ function HomePhotoField({
     <div className="flex flex-col gap-2">
       <p className="text-sm font-extrabold">{label}</p>
       <p className="text-sm text-soft">{hint}</p>
-      <ImageDrop value={value} onChange={onChange} name={name} pathPrefix="home" />
+      <ImageDrop value={value} onChange={onChange} pathPrefix="home" />
       {value ? (
         <button
           type="button"

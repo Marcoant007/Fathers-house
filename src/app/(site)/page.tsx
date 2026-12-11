@@ -1,4 +1,5 @@
-import { Hero } from "@/components/site/Hero";
+import { HomePresentation } from "@/components/site/appearance/HomePresentation";
+import { readHomeAppearance } from "@/lib/page-appearance";
 import { Ticker } from "@/components/site/Ticker";
 import { buildTicker } from "@/lib/ticker";
 import { LiveBlock } from "@/components/site/LiveBlock";
@@ -43,11 +44,11 @@ export default async function Home() {
 
   return (
     <>
-      <Hero
-        nextServiceLabel={nextService ? formatServiceLabel(nextService) : null}
-        address={settings.address}
-        imageSrc={settings.heroImagePath ?? DEFAULT_HERO_IMAGE}
-      />
+      <HomePresentation config={readHomeAppearance(settings.homeAppearance)} classic={{
+        nextServiceLabel: nextService ? formatServiceLabel(nextService) : null,
+        address: settings.address,
+        imageSrc: settings.heroImagePath ?? DEFAULT_HERO_IMAGE,
+      }} />
 
       <Ticker items={tickerItems} liveNow={featuredLive?.status === "ao-vivo"} />
 
@@ -94,7 +95,6 @@ export default async function Home() {
           title="Uma família construída sobre a Rocha."
           text="Somos uma igreja que acredita no poder da comunidade: um lugar para pertencer, crescer na fé e servir."
           imageSrc={settings.aboutImagePath ?? DEFAULT_ABOUT_IMAGE}
-          isDefaultImage={!settings.aboutImagePath}
         />
       </section>
 

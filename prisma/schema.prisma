@@ -441,6 +441,10 @@ model SiteSettings {
   heroImagePath  String? @map("hero_image_path")
   aboutImagePath String? @map("about_image_path")
 
+  // Apresentações versionadas. NULL preserva os modelos anteriores.
+  homeAppearance  Json? @map("home_appearance")
+  aboutAppearance Json? @map("about_appearance")
+
   // Segunda camada de acesso ao /backstage, além do login do Clerk (ver
   // src/lib/panel-gate.ts). Só o hash fica salvo — o token em texto puro é
   // mostrado uma única vez, no momento em que o admin gera um novo.

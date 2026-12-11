@@ -6,13 +6,11 @@ export function AboutBlock({
   title,
   text,
   imageSrc,
-  isDefaultImage,
 }: {
   title: string;
   text: string;
   /** Foto escolhida em Aparência (ou a padrão). */
   imageSrc: string;
-  isDefaultImage: boolean;
 }) {
   return (
     <div className="mx-5 grid grid-cols-1 items-center gap-10 rounded-4xl bg-site-soft p-8 md:mx-20 md:grid-cols-2 md:gap-20 md:p-20">
@@ -23,8 +21,7 @@ export function AboutBlock({
           fill
           sizes="(max-width: 768px) calc(100vw - 40px), 45vw"
           quality={90}
-          // A foto padrão tem o pastor à direita; foto nova fica centralizada.
-          className={isDefaultImage ? "object-cover object-[62%_center]" : "object-cover object-center"}
+          className="object-cover object-center"
         />
       </div>
       <div className="flex flex-col gap-6">

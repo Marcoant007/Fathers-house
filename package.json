@@ -10,6 +10,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "test:appearance": "node test/appearance-migration.mjs && node test/appearance-browser/run.mjs",
     "db:seed": "tsx prisma/seed.ts"
   },
   "prisma": {
