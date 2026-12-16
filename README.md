@@ -183,6 +183,18 @@ para que uma pessoa que voltou em vários dias conte uma única vez no período.
 Selecione uma ação na legenda do gráfico de cliques para ver sua participação no total.
 O rodapé separa usuários totais, novos usuários e todos os eventos.
 
+O mapa usa um segundo lote da Data API no mesmo intervalo, com sessões por
+`countryId` e por `region` filtrada para o Brasil. Os totais de país vêm diretamente
+do GA4, pois a soma por UF pode divergir. Os pontos representam regiões aproximadas.
+A lista inclui os países identificados mesmo quando o mapa simplificado omite uma ilha.
+
+Os contornos em `src/components/admin/dashboard/map-shapes.json` são caminhos SVG
+projetados localmente com D3 Geo. A vista mundial usa Natural Earth I, com dados
+[Natural Earth](https://www.naturalearthdata.com/downloads/110m-cultural-vectors/110m-admin-0-countries/)
+em 1:110 milhões e países adicionais em 1:50 milhões. A vista do Brasil usa Mercator
+com a [malha das UFs do IBGE](https://servicodados.ibge.gov.br/api/v3/malhas/paises/BR?formato=application/vnd.geo+json&qualidade=minima&intrarregiao=UF).
+O navegador não envia dados de audiência a um serviço de mapas.
+
 ## Estrutura
 
 ```

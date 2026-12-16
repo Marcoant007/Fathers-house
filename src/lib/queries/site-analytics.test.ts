@@ -46,6 +46,10 @@ describe("Visitas ao site na visão geral", () => {
       { rows: [row("/", 100), row("/agenda", 54), row("/backstage", 7), row("/agenda?nome=Ana", 1)] },
       { rows: [metrics("20260614", 50, 45, 121), metrics("20260516", 70, 45, 220)] },
     ] } });
+    request.mockResolvedValueOnce({ data: { reports: [
+      { rows: [row("BR", 94), row("US", 20), row("(not set)", 6)] },
+      { rows: [row("State of Espirito Santo", 85), row("São Paulo", 10), row("Federal District", 2), row("(not set)", 1)] },
+    ] } });
     const result = await getSiteAnalytics(actor("MIDIA"), 30);
     expect(result).toMatchObject({
       status: "ready",
@@ -53,6 +57,17 @@ describe("Visitas ao site na visão geral", () => {
         current: { visits: 120, active: 72, users: 81, views: 341, clicks: 11, newUsers: 61, events: 988 },
         previous: { visits: 90, clicks: 6 },
         cities: [{ label: "Vitória", count: 25 }],
+        geo: {
+          world: { places: [
+            { code: "BR", label: "Brasil", count: 94 },
+            { code: "US", label: "Estados Unidos", count: 20 },
+          ], unknown: 6 },
+          br: { places: [
+            { code: "ES", label: "Espírito Santo", count: 85 },
+            { code: "SP", label: "São Paulo", count: 10 },
+            { code: "DF", label: "Distrito Federal", count: 2 },
+          ], unknown: 1 },
+        },
         byClick: [{ label: "WhatsApp", count: 8 }, { label: "Mapa", count: 3 }],
         pages: [{ label: "Início", count: 100 }, { label: "/agenda", count: 54 }],
       },
@@ -72,6 +87,21 @@ describe("Visitas ao site na visão geral", () => {
     expect(points[1]).toMatchObject({ date: "2026-05-17", visits: 0 });
     expect(points[29]).toMatchObject({ date: "2026-06-14", visits: 50, clicks: 10 });
     expect(data.requests[2].dimensionFilter.filter.inListFilter.values).toContain("registration_click");
+    const [countries, states] = request.mock.calls[1][0].data.requests;
+    expect(countries.dimensions).toEqual([{ name: "countryId" }]);
+    expect(countries.dateRanges).toEqual(data.requests[1].dateRanges);
+    expect(states.dateRanges).toEqual(countries.dateRanges);
+    expect(states.dimensionFilter.filter).toMatchObject({ fieldName: "countryId", stringFilter: { value: "BR" } });
+  });
+
+  it("mantém os totais mesmo se a consulta geográfica falhar", async () => {
+    vi.stubEnv("GA4_PROPERTY_ID", "777");
+    request.mockResolvedValueOnce({ data: { reports: [
+      { rows: [metrics("current", 12, 10, 19, 11, 8, 135)] }, {}, {}, {}, {},
+    ] } }).mockRejectedValueOnce(new Error("Falha do Google"));
+    expect(await getSiteAnalytics(actor("MIDIA"), 7)).toMatchObject({
+      status: "ready", data: { current: { visits: 12 }, geo: null },
+    });
   });
 
   it("verifica a permissão e o token do painel mesmo com o relatório em cache", async () => {

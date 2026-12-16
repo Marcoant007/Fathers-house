@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { AudienceMap } from "./AudienceMap";
 import { useId, useState } from "react";
 import {
   ChartNoAxesCombined, Check, Eye, FileText, Globe, MapPin, MousePointerClick, Users,
@@ -13,7 +14,7 @@ const timestamp = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit",
 });
 const metrics = [
-  { key: "visits", label: "Visitas", Icon: Globe, color: "#e6a216" },
+  { key: "visits", label: "Visitas", Icon: Globe, color: "color-mix(in srgb,var(--accent) 75%,black)" },
   { key: "active", label: "Usuários ativos", Icon: Users, color: "#7363dc" },
   { key: "views", label: "Visualizações", Icon: Eye, color: "#00877c" },
   { key: "clicks", label: "Cliques", Icon: MousePointerClick, color: "#d45b3d" },
@@ -81,7 +82,7 @@ function Trend({ data, metric }: { data: AnalyticsData; metric: Metric }) {
         </button>
       </div>
       <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-xs text-white/80">
-        <span className="flex items-center gap-2"><span className="h-0.5 w-5 bg-[#ffca49]" />{interval(current)}</span>
+        <span className="flex items-center gap-2"><span className="h-0.5 w-5 bg-[var(--map-color)]" />{interval(current)}</span>
         {compare && <span className="flex items-center gap-2"><span className="w-5 border-t-2 border-dashed border-white/60" />{interval(previous)}</span>}
       </div>
       <div className="relative mt-6 mb-4 flex min-h-40 flex-1 gap-3 text-[11px] font-semibold tabular-nums text-white/70">
@@ -99,8 +100,8 @@ function Trend({ data, metric }: { data: AnalyticsData; metric: Metric }) {
           <svg className="absolute inset-0 size-full overflow-visible" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             <defs>
               <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
-                <stop stopColor="#ffca49" stopOpacity=".38" />
-                <stop offset="1" stopColor="#ffca49" stopOpacity=".015" />
+                <stop stopColor="var(--map-color)" stopOpacity=".38" />
+                <stop offset="1" stopColor="var(--map-color)" stopOpacity=".015" />
               </linearGradient>
             </defs>
             {[0, 25, 50, 75, 100].map((v) => (
@@ -108,10 +109,10 @@ function Trend({ data, metric }: { data: AnalyticsData; metric: Metric }) {
             ))}
             {compare && <path d={line(before, ceiling)} stroke="#aaaab1" strokeDasharray="5 5" strokeWidth="1.6" vectorEffect="non-scaling-stroke" fill="none" />}
             <path d={path + " L100,100 H0 Z"} fill={`url(#${gradient})`} />
-            <path d={path} stroke="#ffca49" strokeLinejoin="round" strokeWidth="2.75" vectorEffect="non-scaling-stroke" fill="none" />
+            <path d={path} stroke="var(--map-color)" strokeLinejoin="round" strokeWidth="2.75" vectorEffect="non-scaling-stroke" fill="none" />
           </svg>
           <div style={{ left: x + "%" }} className="absolute inset-y-0 border-l border-dashed border-white/45">
-            <span className="absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#ffca49] ring-4 ring-amber-300/20" style={{ top: y + "%" }} />
+            <span className="absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[var(--map-color)] ring-4 ring-accent/20" style={{ top: y + "%" }} />
           </div>
           <input
             aria-label={`Explorar ${metric.label.toLowerCase()} por dia`}
@@ -127,14 +128,14 @@ function Trend({ data, metric }: { data: AnalyticsData; metric: Metric }) {
         {[0, 1, 2, 3, 4].map((n) => <span key={n}>{shortDate(current.points[Math.round(n * last / 4)].date)}</span>)}
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-1 border-t border-white/15 pt-3 text-xs font-semibold tabular-nums">
-        <span className="text-[#ffcf60]">{cursor === null && values[index] > 0 ? "Pico em " : ""}{detail}</span>
+        <span className="text-[var(--map-color)]">{cursor === null && values[index] > 0 ? "Pico em " : ""}{detail}</span>
         {compare && <span className="text-white/75">Anterior em {other}</span>}
       </div>
     </section>
   );
 }
 
-const palette = ["#ffbf36", "#7964df", "#119988", "#e86846", "#3a80c7", "#a04981", "#637336", "#ac5b2b", "#395057", "#8c8592"];
+const palette = ["var(--accent)", "#7964df", "#119988", "#e86846", "#3a80c7", "#a04981", "#637336", "#ac5b2b", "#395057", "#8c8592"];
 
 function Clicks({ rows, total }: { rows: Ranking; total: number }) {
   const [selected, setSelected] = useState<number | null>(null);
@@ -194,7 +195,7 @@ function RankingList({ rows, pages = false }: { rows: Ranking; pages?: boolean }
       <ol className="flex flex-col gap-2">
         {rows.map(({ label, count }, i) => (
           <li key={label} className="relative isolate flex min-h-9 items-center gap-3 px-2 text-[13px]">
-            <span className={`absolute inset-y-0 left-0 -z-10 rounded-lg ${pages ? "bg-[#f0edff]" : "bg-[#fff2d2]"}`}
+            <span className={`absolute inset-y-0 left-0 -z-10 rounded-lg ${pages ? "bg-[#f0edff]" : "bg-accent/20"}`}
               style={{ width: 100 * count / rows[0].count + "%" }} />
             <span className="text-xs font-bold text-soft">{i + 1}</span>
             <span className="flex-1 font-semibold [overflow-wrap:anywhere]">{label}</span>
@@ -214,10 +215,10 @@ export function AudienceDashboard({ data, days, includeToday }: DashboardProps) 
   const href = (period: AnalyticsDays, today: boolean) => `/backstage?dias=${period}${today ? "&hoje=1" : ""}`;
   const empty = metrics.every(({ key }) => !current[key]) && !current.events;
   return (
-    <section className="@container rounded-3xl border border-line bg-card p-4 text-ink sm:p-6" aria-label="Audiência do site">
+    <section className="@container [--map-color:color-mix(in_srgb,var(--accent)_65%,white)] rounded-3xl border border-line bg-card p-4 text-ink sm:p-6" aria-label="Audiência do site">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <ChartNoAxesCombined className="size-11 shrink-0 rounded-2xl bg-ink p-2.5 text-[#ffca49]" aria-hidden="true" />
+          <ChartNoAxesCombined className="size-11 shrink-0 rounded-2xl bg-ink p-2.5 text-[var(--map-color)]" aria-hidden="true" />
           <div>
             <h2 className="text-lg font-extrabold tracking-tight @md:text-xl">Audiência do site</h2>
             <p className="text-xs font-medium text-soft">Google Analytics · {interval(current)}</p>
@@ -252,7 +253,7 @@ export function AudienceDashboard({ data, days, includeToday }: DashboardProps) 
               const active = metric.key === key;
               return (
                 <button key={key} type="button" aria-pressed={active} onClick={() => setMetric(item)}
-                  className="min-w-0 rounded-[18px] border border-line p-3 text-left hover:border-ink motion-safe:transition-colors aria-pressed:border-ink aria-pressed:bg-[#fff9e9] aria-pressed:ring-1 aria-pressed:ring-ink @md:p-4">
+                  className="min-w-0 rounded-[18px] border border-line p-3 text-left hover:border-ink motion-safe:transition-colors aria-pressed:border-ink aria-pressed:bg-accent/10 aria-pressed:ring-1 aria-pressed:ring-ink @md:p-4">
                   <span className="flex flex-wrap items-center gap-2 text-xs font-bold text-soft [overflow-wrap:anywhere] @lg:text-[13px]">
                     <Icon size={17} aria-hidden="true" className="hidden @sm:block" />{label}
                   </span>
@@ -275,6 +276,7 @@ export function AudienceDashboard({ data, days, includeToday }: DashboardProps) 
             <Trend data={data} metric={metric} />
             <Clicks rows={data.byClick} total={current.clicks} />
           </div>
+          {current.visits > 0 && <AudienceMap geo={data.geo} total={current.visits} />}
           <div className="mt-4 grid gap-4 @min-[660px]:grid-cols-2">
             <RankingList rows={data.cities} />
             <RankingList rows={data.pages} pages />

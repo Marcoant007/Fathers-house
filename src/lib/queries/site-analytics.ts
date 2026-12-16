@@ -43,6 +43,47 @@ const batch = z.object({
   reports: z.tuple([report(totalRow), report(rankRow), report(eventRow), report(rankRow), report(dailyRow)]),
 });
 
+const countryNames = new Intl.DisplayNames("pt-BR", { type: "region", fallback: "none" });
+const states: Record<string, string> = {
+  AC: "Acre", AL: "Alagoas", AP: "Amapá", AM: "Amazonas", BA: "Bahia", CE: "Ceará",
+  DF: "Distrito Federal", ES: "Espírito Santo", GO: "Goiás", MA: "Maranhão", MT: "Mato Grosso",
+  MS: "Mato Grosso do Sul", MG: "Minas Gerais", PA: "Pará", PB: "Paraíba", PR: "Paraná",
+  PE: "Pernambuco", PI: "Piauí", RJ: "Rio de Janeiro", RN: "Rio Grande do Norte",
+  RS: "Rio Grande do Sul", RO: "Rondônia", RR: "Roraima", SC: "Santa Catarina", SP: "São Paulo",
+  SE: "Sergipe", TO: "Tocantins",
+};
+
+function regionKey(name: string) {
+  return name.toLowerCase().replace(/^state of /, "").normalize("NFD").replace(/\p{M}/gu, "");
+}
+
+const stateCodes = new Map(Object.entries(states).map(([code, label]) => [regionKey(label), code]));
+stateCodes.set("federal district", "DF");
+
+function locations(rows: z.infer<typeof rankRow>[], brazil: boolean) {
+  let unknown = 0;
+  const counts = new Map<string, { code: string; label: string; count: number }>();
+  for (const { dimensionValues: [{ value }], metricValues: [{ value: count }] } of rows) {
+    if (!count) continue;
+    const code = brazil ? stateCodes.get(regionKey(value)) : value;
+    const label = code && /^[A-Z]{2}$/.test(code) && code !== "ZZ"
+      ? (brazil ? states[code] : countryNames.of(code)) : undefined;
+    if (!code || !label) {
+      unknown += count;
+      continue;
+    }
+    counts.set(code, { code, label, count: (counts.get(code)?.count ?? 0) + count });
+  }
+  const places = [...counts.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, "pt-BR"));
+  return { places, unknown };
+}
+
+function parseGeography(input: unknown) {
+  const schema = z.object({ reports: z.tuple([report(rankRow), report(rankRow)]) });
+  const [countries, regions] = schema.parse(input).reports;
+  return { world: locations(countries.rows, false), br: locations(regions.rows, true) };
+}
+
 function rankedReport(dimension: string, name: string) {
   return {
     dimensions: [{ name: dimension }],
@@ -110,7 +151,7 @@ function parseReport(input: unknown, firstDay: string, days: AnalyticsDays) {
   };
 }
 
-export type AnalyticsData = ReturnType<typeof parseReport>;
+export type AnalyticsData = Awaited<ReturnType<typeof fetchReport>>;
 
 async function fetchReport(property: string, account: z.infer<typeof credentials>, days: AnalyticsDays, endDate: string) {
   const client = new JWT({
@@ -138,12 +179,23 @@ async function fetchReport(property: string, account: z.infer<typeof credentials
     { ...rankedReport("pagePath", "screenPageViews"), dateRanges: [current] },
     { dateRanges: both, dimensions: [{ name: "date" }], metrics },
   ];
-  const response = await client.request({
-    url: `https://analyticsdata.googleapis.com/v1beta/properties/${property}:batchRunReports`,
-    method: "POST",
-    data: { requests },
-  });
-  return parseReport(response.data, previous.startDate, days);
+  const url = `https://analyticsdata.googleapis.com/v1beta/properties/${property}:batchRunReports`;
+  const response = await client.request({ url, method: "POST", data: { requests } });
+  const data = parseReport(response.data, previous.startDate, days);
+  // O GA4 aceita cinco relatórios por lote. Consultar países diretamente evita somar UFs.
+  const geo = data.current.visits ? await client.request({
+    url, method: "POST",
+    data: {
+      requests: [
+        { ...rankedReport("countryId", "sessions"), limit: "300", dateRanges: [current] },
+        {
+          ...rankedReport("region", "sessions"), limit: "100", dateRanges: [current],
+          dimensionFilter: { filter: { fieldName: "countryId", stringFilter: { matchType: "EXACT", value: "BR" } } },
+        },
+      ],
+    },
+  }).then((result) => parseGeography(result.data)).catch(() => null) : null;
+  return { ...data, geo };
 }
 
 // Compartilha apenas os totais agregados, por até 15 minutos em cada instância.
