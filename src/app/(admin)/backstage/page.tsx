@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -8,6 +9,7 @@ import { WaitingForAccess } from "@/components/admin/WaitingForAccess";
 import { MinistryPicker } from "@/components/admin/MinistryPicker";
 import { BirthdaysPanel } from "@/components/admin/BirthdaysPanel";
 import { MidiaOverview, MinistryOverview } from "@/components/admin/dashboard/Dashboards";
+import { SiteAnalytics } from "@/components/admin/dashboard/SiteAnalytics";
 import { getUpcomingEvents } from "@/lib/queries/events";
 import { getRosterMinistries, getUpcomingBirthdays } from "@/lib/queries/volunteers";
 import { getRosterPeriods } from "@/lib/queries/roster";
@@ -23,14 +25,16 @@ export const metadata: Metadata = { title: "Painel" };
  * lidera mais de um). Mídia/Admin: todos os ministérios, e o painel de um
  * ministério ao escolher na lista (?m=). Tudo só leitura.
  */
-export default async function AdminHomePage({ searchParams }: { searchParams: Promise<{ m?: string }> }) {
+export default async function AdminHomePage({ searchParams }: { searchParams: Promise<{ m?: string; dias?: string; hoje?: string }> }) {
   const actor = await getActor();
   // Sem papel, só cuidando das inscrições de algum evento: a "casa" dele é Inscrições.
   if (actor.roles.length === 0 && actor.managedEvents.length > 0) redirect("/backstage/inscricoes");
   if (actor.roles.length === 0) return <WaitingForAccess />;
 
   const manager = isEditor(actor);
-  const { m } = await searchParams;
+  const { m, dias, hoje } = await searchParams;
+  const analyticsDays = dias === "7" ? 7 : dias === "90" ? 90 : dias === "30" ? 30 : 28;
+  const includeToday = hoje === "1";
   const [ministries, periods, upcoming] = await Promise.all([
     getRosterMinistries(actor),
     getRosterPeriods(),
@@ -89,7 +93,11 @@ export default async function AdminHomePage({ searchParams }: { searchParams: Pr
       ) : null}
 
       {manager && !focus ? (
-        <MidiaOverview period={period} data={dashboard} pending={pending ?? { events: 0, announcements: 0 }} />
+        <MidiaOverview period={period} data={dashboard} pending={pending ?? { events: 0, announcements: 0 }}>
+          <Suspense key={`${analyticsDays}:${includeToday}`} fallback={<Panel role="status">Carregando dados do site…</Panel>}>
+            <SiteAnalytics actor={actor} days={analyticsDays} includeToday={includeToday} />
+          </Suspense>
+        </MidiaOverview>
       ) : focus ? (
         <MinistryOverview period={period} ministry={dashboard?.perMinistry[0] ?? null} />
       ) : null}

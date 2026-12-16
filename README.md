@@ -109,7 +109,7 @@ pnpm prisma studio
 ## Google Analytics
 
 O site usa o contêiner `GTM-MW7Q2KVK`, vinculado ao GA4 `G-HDQC91GPEC`. Os IDs
-públicos ficam em `src/lib/site-config.ts`; não é necessária uma chave secreta.
+públicos ficam em `src/lib/site-config.ts`. A coleta no navegador dispensa chave secreta.
 O Vercel Analytics continua instalado.
 
 O contêiner já tem medição automática de páginas e histórico habilitada. A aplicação
@@ -139,6 +139,49 @@ Após publicar a atualização, use **Testar instalação** na tela do Google e 
 **Relatórios → Tempo real** enquanto navega e clica no site. Para conferir o caminho
 entre páginas, use **Explorar → Exploração de caminhos**. Eventos novos podem demorar
 a aparecer nos relatórios consolidados. O envio depende de o navegador permitir o script.
+
+### Visitas ao site na Visão geral
+
+Em **Backstage → Visão geral → Todos os ministérios**, Admin e Mídia podem ver os
+últimos 7, 28, 30 ou 90 dias. O painel abre nos 28 dias completos até ontem, no
+horário de Brasília. **Incluir hoje** move o intervalo em um dia e inclui dados parciais.
+A consulta
+usa a [Google Analytics Data API](https://developers.google.com/analytics/devguides/reporting/data/v1/quickstart)
+no servidor. Quem abre o painel usa o próprio login do site.
+
+1. No [Google Cloud](https://console.cloud.google.com/apis/library/analyticsdata.googleapis.com),
+   habilite a Google Analytics Data API no projeto e crie uma conta de serviço dedicada.
+   Ela dispensa papéis de administração no projeto. Crie uma chave JSON para essa conta.
+2. Na propriedade do GA4 vinculada ao site, abra **Administrador → Gerenciamento de
+   acesso à propriedade** e adicione o e-mail `client_email` da conta de serviço
+   como [Leitor](https://support.google.com/analytics/answer/9305587?hl=pt-BR).
+   Confira se o fuso dos relatórios é `America/Sao_Paulo`.
+3. Configure estas duas variáveis apenas no servidor, na Vercel e, para testes locais, em `.env.local`.
+
+   | Variável | Valor |
+   | --- | --- |
+   | `GA4_PROPERTY_ID` | [ID numérico da propriedade](https://developers.google.com/analytics/devguides/reporting/data/v1/property-id), diferente dos códigos `G-…` e `GTM-…` |
+   | `GA4_SERVICE_ACCOUNT_JSON` | Conteúdo JSON da chave, com `client_email` e `private_key`. Preserve os escapes `\n` da chave. Na Vercel cole o JSON diretamente. Em `.env.local` use uma linha com aspas simples externas. |
+
+   Guarde a chave fora do repositório. Nunca use o prefixo `NEXT_PUBLIC_` nessas variáveis.
+4. Reinicie o servidor local ou faça um novo deploy. Compare o mesmo intervalo nos
+   relatórios do GA4 e no painel. As consultas bem-sucedidas ficam em memória por
+   até 15 minutos por período e instância. A data da consulta aparece no horário de Brasília.
+
+O painel mostra sessões, usuários ativos, visualizações e a soma dos eventos
+`*_click` da tabela acima. O evento automático `click` do Google pode duplicar
+cliques em links externos e fica fora da soma. Cidades são ordenadas por sessões
+e páginas por visualizações. Os rankings mostram até cinco cidades identificadas e
+cinco caminhos públicos, sem parâmetros de URL. Ausência de configuração, falha
+na API e período sem atividade têm mensagens distintas.
+
+Cada cartão muda o indicador do gráfico diário. A linha tracejada compara o período
+imediatamente anterior, com a mesma duração. Use as setas do teclado, toque ou passe
+o mouse sobre o gráfico para consultar um dia. Quando o período anterior é zero,
+o cartão omite a variação percentual. Os totais de usuários vêm diretamente do GA4
+para que uma pessoa que voltou em vários dias conte uma única vez no período.
+Selecione uma ação na legenda do gráfico de cliques para ver sua participação no total.
+O rodapé separa usuários totais, novos usuários e todos os eventos.
 
 ## Estrutura
 

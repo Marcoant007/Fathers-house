@@ -327,10 +327,12 @@ export function MidiaOverview({
   period,
   data,
   pending,
+  children,
 }: {
   period: DashboardPeriod | null;
   data: RosterDashboard | null;
   pending: { events: number; announcements: number };
+  children: React.ReactNode;
 }) {
   const waiting = pending.events + pending.announcements;
   const name = period ? monthName(period.month) : null;
@@ -411,6 +413,8 @@ export function MidiaOverview({
           )}
         </Panel>
       </div>
+
+      {children}
 
       {data && period ? (
         <Panel className="flex flex-col gap-4">
