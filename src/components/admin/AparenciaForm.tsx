@@ -21,7 +21,10 @@ import { PagePreview } from "@/components/admin/appearance/PagePreview";
 import type { ExampleRequest } from "@/components/admin/appearance/preview-examples";
 
 
-export function AparenciaForm({ settings, nextServiceLabel }: { settings: SiteSettings; nextServiceLabel: string | null }) {
+export function AparenciaForm({ settings, nextServiceLabel }: {
+  settings: Omit<SiteSettings, "panelAccessTokenHash">;
+  nextServiceLabel: string | null;
+}) {
   const router = useRouter();
   // Qual botão foi clicado vem no próprio envio (name="intent" nos botões).
   const boundAction = (prev: SiteSettingsActionState, formData: FormData) =>

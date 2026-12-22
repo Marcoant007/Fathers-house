@@ -1,9 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { getActor, requireRole, audit } from "@/lib/auth-and-audit";
 import {
-  checkPanelToken,
+  verifyAndRememberPanelAccess,
+  isPanelVerified,
   isRateLimited,
   registerFailedAttempt,
   clearAttempts,
@@ -22,20 +24,23 @@ export async function verifyPanelAccess(_prev: PanelGateState, formData: FormDat
     return { error: "Muitas tentativas. Espera um minuto e tenta de novo." };
   }
 
-  const token = String(formData.get("token") ?? "");
-  if (!(await checkPanelToken(token))) {
+  const token = z.string().trim().min(1).max(72).safeParse(formData.get("token"));
+  if (!token.success || !(await verifyAndRememberPanelAccess(actor.id, token.data))) {
     registerFailedAttempt(actor.id);
     return { error: "Token incorreto." };
   }
 
   clearAttempts(actor.id);
-  await setPanelVerified(actor.id);
+  return {};
 }
 
 export type RegenerateTokenState = { token?: string; error?: string } | undefined;
 
 export async function regeneratePanelToken(): Promise<RegenerateTokenState> {
   const actor = await requireRole("ADMIN");
+  if (!(await isPanelVerified(actor.id))) {
+    return { error: "Recarregue a página e confirme o token de acesso antes de gerar outro." };
+  }
 
   const token = generatePanelToken();
   const hash = await bcrypt.hash(token, 10);
@@ -54,6 +59,7 @@ export async function regeneratePanelToken(): Promise<RegenerateTokenState> {
     });
   });
 
+  await setPanelVerified(actor.id, hash);
   revalidatePath("/backstage/equipe");
   return { token };
 }

@@ -12,21 +12,26 @@ import { prisma } from "@/lib/prisma";
 // existe no instante em que é gerado.
 
 const COOKIE_NAME = "fa_panel_gate";
-const TTL_MS = 12 * 60 * 60 * 1000; // 12h — nova sessão de navegador pede o token de novo
+const TTL_SECONDS = 30 * 24 * 60 * 60;
 
 export function generatePanelToken() {
   return randomBytes(24).toString("base64url");
 }
 
-export async function checkPanelToken(input: string) {
-  if (!input) return false;
-  const settings = await prisma.siteSettings.findUnique({
+async function getPanelTokenHash() {
+  const settings = await prisma.siteSettings.findUniqueOrThrow({
     where: { id: 1 },
     select: { panelAccessTokenHash: true },
   });
-  const hash = settings?.panelAccessTokenHash;
-  if (!hash) return true; // nenhum token gerado ainda: não trava o acesso (admin gera um em /backstage/equipe)
-  return bcrypt.compare(input, hash);
+  return settings.panelAccessTokenHash;
+}
+
+export async function verifyAndRememberPanelAccess(actorId: string, input: string) {
+  const hash = await getPanelTokenHash();
+  if (hash === null) return true;
+  if (!(await bcrypt.compare(input, hash))) return false;
+  await setPanelVerified(actorId, hash);
+  return true;
 }
 
 // Limita tentativas por pessoa (já autenticada pelo Clerk) — evita força bruta
@@ -61,38 +66,34 @@ function signingKey() {
   return key;
 }
 
-function sign(payload: string) {
-  return createHmac("sha256", signingKey()).update(payload).digest("base64url");
+// Só a validade e a assinatura vão no cookie. Trocar o hash invalida as
+// confirmações anteriores, inclusive se a troca ocorrer durante o bcrypt.compare.
+function sign(actorId: string, expires: number, hash: string) {
+  return createHmac("sha256", signingKey())
+    .update(`fa_panel_gate:${actorId}:${expires}:${hash}`)
+    .digest("base64url");
 }
 
-export async function setPanelVerified(actorId: string) {
-  const exp = Date.now() + TTL_MS;
-  const payload = `${actorId}.${exp}`;
-  const token = `${payload}.${sign(payload)}`;
+export async function setPanelVerified(actorId: string, hash: string) {
+  const expires = Date.now() + TTL_SECONDS * 1000;
   const jar = await cookies();
-  jar.set(COOKIE_NAME, token, {
+  jar.set(COOKIE_NAME, `${expires}.${sign(actorId, expires, hash)}`, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/backstage",
-    maxAge: TTL_MS / 1000,
+    maxAge: TTL_SECONDS,
   });
 }
 
 export async function isPanelVerified(actorId: string) {
+  const hash = await getPanelTokenHash();
+  if (hash === null) return true; // O admin ainda não ativou o token do painel.
+
   const jar = await cookies();
-  const token = jar.get(COOKIE_NAME)?.value;
-  if (!token) return false;
-
-  const parts = token.split(".");
-  if (parts.length !== 3) return false;
-  const [id, expStr, sig] = parts;
-  const payload = `${id}.${expStr}`;
-  const expected = sign(payload);
-
-  if (expected.length !== sig.length) return false;
-  if (!timingSafeEqual(Buffer.from(expected), Buffer.from(sig))) return false;
-  if (id !== actorId) return false;
-  if (Date.now() > Number(expStr)) return false;
-  return true;
+  const match = /^(\d+)\.([\w-]{43})$/.exec(jar.get(COOKIE_NAME)?.value ?? "");
+  if (!match) return false;
+  const expires = Number(match[1]);
+  if (!Number.isSafeInteger(expires) || expires <= Date.now()) return false;
+  return timingSafeEqual(Buffer.from(sign(actorId, expires, hash)), Buffer.from(match[2]));
 }

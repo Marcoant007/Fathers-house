@@ -24,6 +24,11 @@ export function PanelTokenCard({ setAt }: { setAt: Date | null }) {
   function generate() {
     startTransition(async () => {
       const result = await regeneratePanelToken();
+      if (result?.error) {
+        setOpen(false);
+        toast.error(result.error);
+        return;
+      }
       if (result?.token) {
         setNewToken(result.token);
         setOpen(false);
@@ -75,8 +80,8 @@ export function PanelTokenCard({ setAt }: { setAt: Date | null }) {
             <DialogTitle>Gerar novo token?</DialogTitle>
           </DialogHeader>
           <p className="text-[15px] text-soft">
-            O token atual para de funcionar na hora. Quem ainda não confirmou nesta sessão vai precisar do
-            token novo pra entrar no painel.
+            O token anterior deixa de funcionar na hora. Você continua com acesso neste navegador.
+            Nos demais, a equipe vai precisar do novo token ao entrar no painel.
           </p>
           <DialogFooter>
             <DialogClose className="rounded-full px-6 py-3 text-[15px] font-extrabold text-soft">

@@ -30,7 +30,9 @@ export function PanelGateScreen() {
             <Lock size={20} strokeWidth={2} aria-hidden="true" />
           </span>
           <h1 className="text-xl font-extrabold">Acesso ao painel</h1>
-          <p className="text-[15px] text-soft">Cole o token de acesso da equipe pra continuar.</p>
+          <p className="text-center text-[15px] text-soft">
+            Cole o token da equipe. A confirmação vale por 30 dias para esta conta neste navegador.
+          </p>
         </div>
 
         <form {...formProps} className="flex flex-col gap-4">
