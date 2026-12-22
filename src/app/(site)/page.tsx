@@ -7,7 +7,7 @@ import { SectionHeader } from "@/components/site/SectionHeader";
 import { EventCard } from "@/components/site/EventCard";
 import { NoticeCard } from "@/components/site/NoticeCard";
 import { AboutBlock } from "@/components/site/AboutBlock";
-import { MinistryChip } from "@/components/site/MinistryChip";
+import { MinistryCoverflow } from "@/components/site/MinistryCoverflow";
 import { VisitBlock } from "@/components/site/VisitBlock";
 import { PodcastBlock } from "@/components/site/PodcastBlock";
 import { GivingSection } from "@/components/site/GivingSection";
@@ -99,19 +99,14 @@ export default async function Home() {
       </section>
 
       {ministries.length > 0 ? (
-        <section id="ministerios" className="container-site flex flex-col gap-8 pt-12 md:pt-28">
-          <h2 className="h-section">Encontre seu lugar</h2>
-          <div className="flex flex-wrap gap-4">
-            {ministries.map((ministry, index) => (
-              <MinistryChip
-                key={ministry.id}
-                name={ministry.name}
-                slug={ministry.slug}
-                icon={ministry.icon}
-                index={index}
-              />
-            ))}
+        <section id="ministerios" className="container-site pt-12 md:pt-28">
+          <div className="mb-7 flex flex-col items-center gap-3 text-center md:mb-10">
+            <p className="eyebrow after:h-1 after:w-6 after:bg-(--eyebrow-bar) md:after:w-8">Ministérios</p>
+            <h2 className="h-section">Encontre seu lugar</h2>
           </div>
+          <MinistryCoverflow
+            ministries={ministries.map(({ name, slug, icon, coverPath }) => ({ name, slug, icon, coverPath }))}
+          />
         </section>
       ) : null}
 

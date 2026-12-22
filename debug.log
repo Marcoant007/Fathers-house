@@ -1,1 +1,3 @@
 [1211/123436.089:ERROR:gpu\command_buffer\service\webgpu_decoder_impl.cc:1696] Failed to query ID3D11Device from ANGLE.
+[1222/082231.014:ERROR:gpu\command_buffer\service\webgpu_decoder_impl.cc:1696] Failed to query ID3D11Device from ANGLE.
+[1222/082253.930:ERROR:gpu\command_buffer\service\webgpu_decoder_impl.cc:1696] Failed to query ID3D11Device from ANGLE.
