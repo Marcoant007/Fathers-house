@@ -7,5 +7,8 @@ export const metadata: Metadata = { title: "Quem somos" };
 
 export default async function QuemSomosPage() {
   const settings = await getSiteSettings();
-  return <AboutPresentation config={readAboutAppearance(settings.aboutAppearance)} />;
+  const config = readAboutAppearance(settings.aboutAppearance);
+  // Oculta temporariamente o quadro de pastores apenas no site público.
+  const sections = config.sections.filter((section) => section.kind !== "leadership");
+  return <AboutPresentation config={{ ...config, sections }} />;
 }
