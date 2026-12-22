@@ -30,4 +30,14 @@ export const CHURCH_LEGAL_INFO = {
 
 /** Fotos da Home quando ninguém escolheu outra em Aparência. */
 export const DEFAULT_HERO_IMAGE = "/ministerios/louvor.jpg";
-export const DEFAULT_ABOUT_IMAGE = "/ministerios/casais.jpg";
+export const DEFAULT_ABOUT_IMAGE = "/culto-images/fotoatualigreja.jpg";
+
+export const WANDERSON_PROFILE = {
+  id: "wanderson-sodre", name: "Wanderson Sodré", role: "Pastor sênior e presidente",
+  image: "/pastores/wanderson-sodre.png", bio: "", pastor: true,
+} as const;
+
+export const WALLACE_PROFILE = {
+  id: "wallace-azeredo", name: "Wallace Azeredo", role: "Pastor",
+  image: "/pastores/pastor_wallace.jpg", bio: "", pastor: false,
+} as const;

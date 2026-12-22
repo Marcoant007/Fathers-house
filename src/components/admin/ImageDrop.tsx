@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { upload } from "@vercel/blob/client";
 import { X } from "lucide-react";
@@ -22,6 +22,12 @@ export function ImageDrop({
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  // O editor pode mudar de ordem ou receber novos textos enquanto a foto é enviada.
+  const onUploaded = useRef<typeof onChange | null>(onChange);
+  useLayoutEffect(() => {
+    onUploaded.current = onChange;
+    return () => { onUploaded.current = null; };
+  }, [onChange]);
 
   async function handleFile(file: File) {
     setError(null);
@@ -41,7 +47,7 @@ export function ImageDrop({
         handleUploadUrl: "/api/blob/upload",
         onUploadProgress: (p) => setProgress(p.percentage),
       });
-      onChange(blob.url);
+      onUploaded.current?.(blob.url);
     } catch {
       setError("Não deu pra subir a imagem. Tenta de novo.");
     } finally {
@@ -69,6 +75,7 @@ export function ImageDrop({
       ) : (
         <button
           type="button"
+          disabled={progress !== null}
           onClick={() => inputRef.current?.click()}
           className="flex h-27.5 w-full items-center justify-center rounded-2xl border-2 border-dashed border-[#D6D3CB] bg-paper text-[15px] font-bold text-soft"
         >

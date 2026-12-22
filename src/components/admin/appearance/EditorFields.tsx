@@ -6,10 +6,10 @@ import { fieldInputClass } from "@/components/admin/FormField";
 import { videoUploadError } from "@/lib/appearance-upload";
 import type { HomeAppearance } from "@/lib/schemas/page-appearance";
 
-export function TextField({ label, value, onChange, multiline = false, maxLength = 10000 }: { label: string; value: string; onChange: (value: string) => void; multiline?: boolean; maxLength?: number }) {
+export function TextField({ label, value, onChange, multiline = false, maxLength = 10000, list }: { label: string; value: string; onChange: (value: string) => void; multiline?: boolean; maxLength?: number; list?: string }) {
   const id = useId();
   const props = { id, value, maxLength, onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onChange(e.target.value), className: multiline ? fieldInputClass(false).replace("h-12", "min-h-32 py-3") : fieldInputClass(false) };
-  return <div className="flex flex-col gap-2"><label htmlFor={id} className="text-sm font-extrabold">{label}</label>{multiline ? <textarea {...props} rows={4} /> : <input {...props} />}</div>;
+  return <div className="flex flex-col gap-2"><label htmlFor={id} className="text-sm font-extrabold">{label}</label>{multiline ? <textarea {...props} rows={4} /> : <input {...props} list={list} />}</div>;
 }
 export function CheckField({ label, checked, onChange }: { label: string; checked: boolean; onChange: (value: boolean) => void }) {
   return <label className="flex min-h-11 items-center gap-3 text-sm font-bold"><input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="size-5" />{label}</label>;

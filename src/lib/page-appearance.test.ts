@@ -4,13 +4,91 @@ import { defaultAboutAppearance, defaultHomeAppearance, emptyPhoto, moveItem, ne
 import { videoUploadError } from "@/lib/appearance-upload";
 
 describe("compatibilidade de aparência", () => {
-  it("mantém os modelos e os textos originais sem configurações novas", () => {
+  it("inclui a confissão, as fotos e os dois pastores com as respectivas funções", () => {
     expect(readHomeAppearance(null).model).toBe("classic");
     const about = readAboutAppearance(null);
     expect(about.model).toBe("institutional");
-    expect(about.sections.map((s) => s.kind)).toEqual(["history", "vision", "beliefs", "leadership", "legal"]);
+    expect(about.sections.map((s) => s.kind)).toEqual(["history", "vision", "gallery", "gallery", "timeline", "beliefs", "leadership", "legal"]);
+    expect(about.sections.find((s) => s.kind === "gallery")?.images).toHaveLength(2);
+    expect(about.sections.find((s) => s.kind === "beliefs")).toMatchObject({
+      title: "Nossa Confissão de Fé", text: expect.stringMatching(/^Cremos no Deus Triúno[\s\S]+Vamos juntos, Família!$/),
+    });
     expect(about.sections.every((s) => s.visible)).toBe(true);
-    expect(about.sections.find((s) => s.kind === "leadership")).toMatchObject({ people: [] });
+    expect(about.sections.find((s) => s.kind === "leadership")?.people).toMatchObject([
+      { name: "Wanderson Sodré", role: "Pastor sênior e presidente", image: "/pastores/wanderson-sodre.png", pastor: true },
+      { name: "Wallace Azeredo", role: "Pastor", image: "/pastores/pastor_wallace.jpg", pastor: false },
+    ]);
+  });
+  it("acrescenta as memórias uma única vez e mantém as edições e remoções da mídia", () => {
+    const original = defaultAboutAppearance();
+    original.sections = original.sections.filter((s) => s.kind !== "timeline" && s.kind !== "leadership");
+    const updated = readAboutAppearance({ ...original, version: 4 });
+    expect(updated.sections.some((s) => s.kind === "leadership")).toBe(false);
+    const timeline = updated.sections.find((s) => s.kind === "timeline")!;
+    expect(timeline.events.map((e) => e.year)).toEqual(["Setembro de 2023", "Outubro de 2023", "2025"]);
+    expect(aboutAppearanceSchema.parse(updated)).toEqual(updated);
+    timeline.events[0].title = "Novo título";
+    timeline.events.pop();
+    expect(readAboutAppearance(updated)).toEqual(updated);
+    updated.sections = updated.sections.filter((s) => s.kind !== "timeline");
+    expect(readAboutAppearance(updated)).toEqual(updated);
+  });
+  it("atualiza retrato e função de um perfil existente e respeita alterações posteriores da mídia", () => {
+    const profile = { id: "123", name: "Pr. Wanderson Sodre", role: "Função da equipe", image: "/antes.jpg", bio: "Biografia", pastor: true };
+    const about = readAboutAppearance({ ...defaultAboutAppearance(), version: 2, sections: [
+      { ...newAboutSection("leadership", "pastores"), people: [profile] },
+    ] });
+    const board = about.sections.find((s) => s.kind === "leadership")!;
+    expect(board.people).toMatchObject([
+      { ...profile, role: "Pastor sênior e presidente", image: "/pastores/wanderson-sodre.png" },
+      { name: "Wallace Azeredo", role: "Pastor" },
+    ]);
+    board.people[0].role = "Nova função";
+    board.people[0].image = "/depois.jpg";
+    expect(readAboutAppearance(about)).toEqual(about);
+    board.people = [];
+    expect(readAboutAppearance(about)).toEqual(about);
+  });
+  it("preserva a ordem, as biografias e as fotos da versão 3 sem duplicar pastores", () => {
+    const people = [
+      { id: "1", name: "Pastor Wallace Azeredo", bio: "Texto da equipe", role: "", image: "", pastor: false },
+      { id: "2", name: "Wanderson Sodré", bio: "", role: "Pastor", image: "/nova-foto.jpg", pastor: false },
+    ];
+    const updated = readAboutAppearance({ ...defaultAboutAppearance(), version: 3, sections: [
+      { ...newAboutSection("leadership", "pastores"), people },
+    ] });
+    expect(updated.sections[0]).toMatchObject({ people: [
+      { ...people[0], role: "Pastor", image: "/pastores/pastor_wallace.jpg" },
+      { ...people[1], role: "Pastor sênior e presidente", pastor: true },
+    ] });
+    expect(readAboutAppearance(updated)).toEqual(updated);
+  });
+  it("atualiza a versão anterior uma vez e mantém textos, seções ocultas e perfis da equipe", () => {
+    const before = {
+      ...defaultAboutAppearance(), version: 1, model: "family",
+      sections: [
+        { ...newAboutSection("history", "history"), text: "Nossa história editada", visible: false },
+        { ...newAboutSection("beliefs", "beliefs"), title: "No que cremos", text: "Cremos nas Escrituras como Palavra de Deus, na graça de Jesus Cristo que transforma vidas, e no chamado de viver em comunidade, servindo uns aos outros com amor." },
+        { ...newAboutSection("leadership", "original-leadership"), title: "Liderança", people: [
+          { id: "1", name: "Nome de teste", role: "Presidente", pastor: true, bio: "", image: "/foto.jpg" },
+        ] },
+      ],
+    };
+    const updated = readAboutAppearance(before);
+    expect(updated.version).toBe(5);
+    expect(updated.model).toBe("family");
+    expect(updated.sections[0]).toEqual(before.sections[0]);
+    expect(updated.sections[1]).toMatchObject({ title: "Como tudo começou" });
+    expect(updated.sections[2]).toMatchObject({ title: "A igreja hoje", images: [{ src: "/culto-images/fotoatualigreja.jpg" }] });
+    expect(updated.sections[3]).toMatchObject({ title: "Nossa caminhada" });
+    expect(updated.sections[4]).toMatchObject({ title: "Nossa Confissão de Fé", text: expect.stringContaining("Cristo é o nosso Alicerce.") });
+    expect(updated.sections[5]).toMatchObject({ title: "Quadro de pastores", people: [
+      { id: "1", name: "Nome de teste", role: "Presidente", pastor: true, image: "/foto.jpg" },
+      { name: "Wanderson Sodré", image: "/pastores/wanderson-sodre.png" },
+      { name: "Wallace Azeredo", image: "/pastores/pastor_wallace.jpg" },
+    ] });
+    updated.sections.splice(1, 1);
+    expect(readAboutAppearance(updated)).toEqual(updated);
   });
   it("usa fallback seguro para configurações inválidas ou versões desconhecidas", () => {
     expect(readHomeAppearance({ version: 99 }).model).toBe("classic");
@@ -18,7 +96,7 @@ describe("compatibilidade de aparência", () => {
   });
   it("não compartilha estado mutável entre configurações padrão", () => {
     const first = defaultAboutAppearance(); first.sections.pop();
-    expect(defaultAboutAppearance().sections).toHaveLength(5);
+    expect(defaultAboutAppearance().sections).toHaveLength(8);
   });
 });
 describe("contratos da página inicial", () => {

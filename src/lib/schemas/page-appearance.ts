@@ -58,7 +58,7 @@ export const homeAppearanceSchema = z.object({
 export const SECTION_KINDS = ["history", "mission", "vision", "values", "beliefs", "leadership", "gallery", "video", "verse", "timeline", "legal"] as const;
 export const SECTION_LABELS: Record<(typeof SECTION_KINDS)[number], string> = {
   history: "Nossa história", mission: "Nossa missão", vision: "Nossa visão", values: "Nossos valores",
-  beliefs: "No que cremos", leadership: "Liderança", gallery: "Galeria de fotografias", video: "Vídeo institucional",
+  beliefs: "Nossa Confissão de Fé", leadership: "Quadro de pastores", gallery: "Galeria de fotografias", video: "Vídeo institucional",
   verse: "Versículo bíblico", timeline: "Linha do tempo", legal: "Dados institucionais",
 };
 const image = z.object({ id: text(80).min(1), src: appearanceMedia, alt: text(300) });
@@ -76,7 +76,7 @@ export const aboutSectionSchema = z.discriminatedUnion("kind", [
   baseSection.extend({ kind: z.literal("timeline"), events: z.array(milestone).max(40) }),
 ]);
 export const aboutAppearanceSchema = z.object({
-  version: z.literal(1), model: z.enum(["institutional", "family", "editorial", "journey", "leadership"]),
+  version: z.literal([1, 2, 3, 4, 5]), model: z.enum(["institutional", "family", "editorial", "journey", "leadership"]),
   eyebrow: text(100), title: text(200), introduction: text(4000), image: appearanceMedia, alt: text(300),
   sections: z.array(aboutSectionSchema).max(20),
 }).superRefine((value, ctx) => {

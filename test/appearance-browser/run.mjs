@@ -18,6 +18,7 @@ const server = await createServer({
     { find: "next/image", replacement: path.join(root, "image.tsx") },
     { find: "next/link", replacement: path.join(root, "link.tsx") },
     { find: "next/navigation", replacement: path.join(root, "navigation.ts") },
+    { find: "@vercel/blob/client", replacement: path.join(root, "upload.ts") },
     { find: "@/lib/actions/site-settings", replacement: path.join(root, "action.ts") },
     { find: "@", replacement: path.join(project, "src") },
   ] },
@@ -153,6 +154,24 @@ try {
   await preview.getByRole("button", { name: "Próximo banner", exact: true }).click();
   await preview.getByRole("heading", { name: "Primeiro" }).waitFor();
   await page.getByRole("tab", { name: "Quem somos", exact: true }).click();
+  const pastors = page.locator("details").filter({ has: page.locator("summary", { hasText: "Quadro de pastores" }) });
+  await pastors.locator("summary").click();
+  await preview.getByRole("img", { name: "Wanderson Sodré" }).waitFor();
+  await pastors.getByRole("button", { name: "Remover pessoa 2", exact: true }).click();
+  assert.equal(await preview.getByRole("button", { name: "Próximo pastor" }).count(), 0);
+  await pastors.getByRole("button", { name: "Remover pessoa 1", exact: true }).click();
+  await pastors.getByRole("button", { name: "Adicionar pastor(a)" }).click();
+  assert.equal(await preview.locator("article").count(), 0);
+  await pastors.getByLabel("Nome", { exact: true }).fill("Perfil de teste");
+  await pastors.getByLabel("Função", { exact: true }).fill("Pastor sênior e presidente");
+  await pastors.getByLabel("Destacar perfil").check();
+  await pastors.locator('input[type="file"][accept^="image"]').setInputFiles(path.join(project, "public/culto-images/pastor.jpg"));
+  await pastors.getByLabel("Biografia", { exact: true }).fill("Texto digitado durante o envio");
+  await page.evaluate(() => window.dispatchEvent(new Event("finish-test-upload")));
+  await preview.getByRole("img", { name: "Perfil de teste" }).waitFor();
+  await preview.locator("article summary").press("Enter");
+  await preview.getByText("Texto digitado durante o envio").waitFor();
+  await preview.getByText("Pastor sênior e presidente").waitFor();
   await page.getByRole("radio", { name: /Editorial/ }).locator("..").click();
   await page.getByLabel("Título principal", { exact: true }).fill("Apresentação de teste");
   await preview.getByRole("heading", { name: "Apresentação de teste" }).waitFor();
@@ -176,6 +195,11 @@ try {
   assert.equal(saved.home.photo.title, "Título de teste");
   assert.equal(saved.home.carousel.slides[0].title, "Segundo");
   assert.equal(saved.about.sections[0].visible, false);
+  const [pastor] = saved.about.sections.find((section) => section.kind === "leadership").people;
+  assert.equal(pastor.image, "/culto-images/pastor.jpg");
+  assert.equal(pastor.role, "Pastor sênior e presidente");
+  assert.equal(pastor.pastor, true);
+  assert.equal(pastor.bio, "Texto digitado durante o envio");
   assert.equal(saved.about.sections.at(-1).events[0].title, "Acontecimento de teste");
   assert.equal(saved.address, "Endereço de teste");
   const aboutBeforeExample = await page.locator('input[name="aboutAppearance"]').inputValue();
@@ -198,6 +222,7 @@ try {
     await page.getByRole("radio", { name }).locator("..").click();
     await preview.getByRole("heading", { name: "Apresentação de teste", exact: true }).waitFor();
     await preview.getByRole("heading", { name: "Acontecimento de teste", exact: true }).waitFor();
+    await preview.getByRole("heading", { name: "Perfil de teste", exact: true }).waitFor();
   }
   if (process.argv.includes("--screenshots")) {
     await page.evaluate(() => window.scrollTo(0, 0));
@@ -210,6 +235,94 @@ try {
     await page.waitForTimeout(150);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, `Painel sem overflow em ${width}px`);
   }
+  await page.goto("http://127.0.0.1:3117/?site");
+  await page.getByRole("heading", { name: /Nossa Confissão de Fé/i }).waitFor();
+  await page.getByText("Vamos juntos, Família!").waitFor();
+  assert.equal(await page.locator("#galeria").count(), 1);
+  assert.deepEqual(await page.locator('#galeria a[href^="/galeria/"]').evaluateAll((links) => links.map((link) => link.pathname)), ["/galeria/corrida", "/galeria/culto", "/galeria/natal"]);
+  const photos = page.locator('section').filter({ has: page.getByRole("heading", { name: /Como tudo começou/i }) }).last().locator("img");
+  assert.equal(await photos.count(), 2);
+  const todayPhoto = page.getByRole("img", { name: /apresentação de Natal da Família Alicerce/ });
+  const memories = page.getByRole("heading", { name: /Nossa caminhada/i }).locator("xpath=ancestor::section[1]");
+  await expect.poll(() => memories.locator("img").evaluateAll((imgs) => imgs.length === 3 && imgs.every((img) => img.naturalWidth > 0))).toBe(true);
+  assert.deepEqual(await memories.locator("li h3").allTextContents(), ["Louvor em comunidade", "Momento Kids", "Culto em família"]);
+  await expect.poll(() => todayPhoto.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
+  const carousel = page.getByRole("group", { name: "Quadro de pastores" });
+  const nextPastor = carousel.getByRole("button", { name: "Próximo pastor" });
+  const prevPastor = carousel.getByRole("button", { name: "Pastor anterior" });
+  const active = carousel.locator('[data-slot="0"]');
+  async function checkPortraitSpacing() {
+    await expect.poll(() => carousel.evaluate((group) => {
+      const bounds = group.getBoundingClientRect();
+      const portraits = Array.from(group.querySelectorAll("[data-slot]"))
+        .filter((item) => getComputedStyle(item).visibility !== "hidden" && item.dataset.depth !== "3")
+        .map((item) => item.getBoundingClientRect()).sort((a, b) => a.left - b.left);
+      return portraits.length > 1 && portraits.every((rect, i) =>
+        rect.left >= bounds.left + 8 && rect.right <= bounds.right - 8 &&
+        (i === 0 || rect.left - portraits[i - 1].right >= 16));
+    })).toBe(true);
+  }
+  assert.equal(await carousel.locator("[data-slot]").count(), 5);
+  await prevPastor.click();
+  await carousel.getByRole("heading", { name: "Perfil de teste 5" }).waitFor();
+  await active.getByText("Pd", { exact: true }).waitFor();
+  await prevPastor.press("ArrowRight");
+  await carousel.getByRole("heading", { name: "Perfil de teste 1" }).waitFor();
+  const ministries = page.getByRole("group", { name: "Ministérios" });
+  await ministries.getByRole("button", { name: "Próximo ministério" }).click();
+  assert.equal(await ministries.getByRole("link").getAttribute("href"), "/ministerios#jovens");
+  await ministries.getByRole("button", { name: "Ministério anterior" }).click();
+  assert.equal(await ministries.getByRole("link").getAttribute("href"), "/ministerios#kids");
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.locator('a[href="/galeria"]:visible').waitFor();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, `Site sem overflow em ${width}px`);
+    await expect.poll(() => photos.evaluateAll((images) => images.every((img) => img.naturalWidth > 0 && Math.abs(img.width / img.height - img.naturalWidth / img.naturalHeight) < 0.02))).toBe(true);
+    await checkPortraitSpacing();
+    const rect = await active.boundingBox();
+    assert.ok(Math.abs(rect.width - rect.height) < 1 && Math.abs(rect.x + rect.width / 2 - width / 2) < 1);
+    const initialPhoto = await photos.first().boundingBox();
+    const currentPhoto = await todayPhoto.boundingBox();
+    assert.ok(width >= 768 ? currentPhoto.x > initialPhoto.x : currentPhoto.y > initialPhoto.y);
+    assert.ok(await todayPhoto.evaluate((img) => Math.abs(img.width / img.height - img.naturalWidth / img.naturalHeight) < 0.02));
+    assert.ok(await memories.locator("img").evaluateAll((imgs) => imgs.every((img) => Math.abs(img.width / img.height - img.naturalWidth / img.naturalHeight) < 0.02)));
+    if (process.argv.includes("--screenshots")) {
+      await memories.screenshot({ path: path.join(tmpdir(), `alicerce-memorias-${width}.png`) });
+      await todayPhoto.locator("xpath=ancestor::section[1]/..").screenshot({ path: path.join(tmpdir(), `alicerce-igreja-${width}.png`) });
+      await carousel.screenshot({ path: path.join(tmpdir(), `alicerce-cinco-pastores-${width}.png`) });
+      await page.screenshot({ path: path.join(tmpdir(), `alicerce-site-${width}.png`), fullPage: true });
+    }
+  }
+  await page.goto("http://127.0.0.1:3117/?pastores");
+  const board = carousel.locator("xpath=ancestor::section[1]");
+  await carousel.getByRole("img", { name: "Wanderson Sodré" }).waitFor();
+  await expect.poll(() => carousel.locator("img").evaluateAll((images) => images.length === 2 && images.every((img) => img.naturalWidth > 0))).toBe(true);
+  for (const width of [320, 390, 860, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await board.getByText("Pastor sênior e presidente", { exact: true }).waitFor();
+    await checkPortraitSpacing();
+    if (process.argv.includes("--screenshots")) {
+      await board.screenshot({ path: path.join(tmpdir(), `alicerce-sodre-${width}.png`), animations: "disabled" });
+    }
+    await carousel.getByRole("button", { name: "Mostrar Wallace Azeredo" }).click();
+    await carousel.getByRole("heading", { name: "Wallace Azeredo" }).waitFor();
+    await carousel.getByText("Pastor", { exact: true }).waitFor();
+    await checkPortraitSpacing();
+    if (process.argv.includes("--screenshots")) {
+      await board.screenshot({ path: path.join(tmpdir(), `alicerce-wallace-${width}.png`), animations: "disabled" });
+    }
+    await nextPastor.click();
+    await carousel.getByRole("heading", { name: "Wanderson Sodré" }).waitFor();
+  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  assert.equal(await active.evaluate((item) => getComputedStyle(item).transitionDuration), "0s");
+  await active.scrollIntoViewIfNeeded();
+  const box = await active.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x, box.y + box.height / 2, { steps: 6 });
+  await page.mouse.up();
+  await carousel.getByRole("heading", { name: "Wallace Azeredo" }).waitFor();
   assert.deepEqual(errors, []);
   console.log("PASS: abas por teclado, modelos, campos preservados, preview real mobile, vídeo silencioso/loop/pausa/fallback/movimento reduzido, slides/autoplay/intervalo/pausa/movimento reduzido/navegação, seções ocultas, linha do tempo, envio e responsividade (390/768/1500px).");
 } finally {

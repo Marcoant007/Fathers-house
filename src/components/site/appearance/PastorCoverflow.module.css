@@ -1,0 +1,100 @@
+.stage {
+  --size: min(22cqw, 192px);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  height: calc(var(--size) + 32px);
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+}
+
+.portrait {
+  --offset: 0%;
+  --side: 1;
+  --angle: 0deg;
+  --scale: 1;
+  --frost: 0px;
+  --glass: 0;
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--site-photo);
+  box-shadow: 0 10px 24px -12px #14141440;
+  transform: translateX(calc(var(--side) * var(--offset) + var(--drag, 0px)))
+    perspective(850px) rotateY(calc(var(--side) * var(--angle))) scale(var(--scale));
+  transition: transform .52s var(--ease), opacity .32s;
+}
+
+/* O vidro fica sobre a foto. O contorno e as iniciais permanecem nítidos. */
+.photo {
+  position: absolute;
+  inset: 0;
+  filter: blur(var(--frost));
+  transition: filter .45s var(--ease);
+}
+
+.portrait::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: var(--glass);
+  background:
+    radial-gradient(ellipse at 26% 7%, #fff9, transparent 46%),
+    linear-gradient(135deg, #fff2 20%, #ffffff40 40%, #fff1 41%, transparent 65%, #fff3),
+    linear-gradient(160deg, #e4f6ff24, #28494d26);
+  box-shadow:
+    inset 0 0 0 2px #ffffff8c,
+    inset 2px 3px 5px #ffffffbf,
+    inset -3px -4px 8px #ffffff52,
+    inset 0 0 18px #ffffff59;
+  transition: opacity .4s var(--ease);
+}
+
+.portrait[data-featured="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 6px;
+}
+
+.portrait[data-slot^="-"] { --side: -1; }
+.portrait[data-depth="1"] {
+  --offset: 108%;
+  --angle: 14deg;
+  --scale: .7;
+  --frost: clamp(2px, .45cqw, 3.5px);
+  --glass: .9;
+  z-index: 2;
+}
+.portrait[data-depth="2"] {
+  --offset: 184%;
+  --angle: 22deg;
+  --scale: .54;
+  --frost: 7px;
+  --glass: 1;
+  z-index: 1;
+}
+.portrait[data-depth="3"] {
+  --offset: 226%;
+  --scale: .4;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+@media (hover: hover) {
+  .portrait:has(button:hover) { --frost: 1px; --glass: .45; }
+}
+@container (max-width: 680px) {
+  .stage { --size: min(35cqw, 150px); }
+  .portrait[data-depth="2"] { visibility: hidden; }
+  .portrait[data-depth="1"] { --offset: 101%; --scale: .62; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portrait, .photo, .portrait::after { transition: none; }
+}

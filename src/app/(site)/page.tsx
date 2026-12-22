@@ -4,6 +4,8 @@ import { Ticker } from "@/components/site/Ticker";
 import { buildTicker } from "@/lib/ticker";
 import { LiveBlock } from "@/components/site/LiveBlock";
 import { SectionHeader } from "@/components/site/SectionHeader";
+import { RecentAlbums } from "@/components/site/RecentAlbums";
+import { getRecentAlbums } from "@/lib/queries/albums";
 import { EventCard } from "@/components/site/EventCard";
 import { NoticeCard } from "@/components/site/NoticeCard";
 import { AboutBlock } from "@/components/site/AboutBlock";
@@ -26,7 +28,7 @@ import { DEFAULT_ABOUT_IMAGE, DEFAULT_HERO_IMAGE } from "@/lib/site-config";
 export const revalidate = 60;
 
 export default async function Home() {
-  const [services, events, announcements, ministries, settings, featuredLive, tickerEvents, tickerNotices, projects] =
+  const [services, events, announcements, ministries, settings, featuredLive, tickerEvents, tickerNotices, projects, albums] =
     await Promise.all([
     getServices(),
     getUpcomingEvents(3),
@@ -37,6 +39,7 @@ export default async function Home() {
     getTickerEvents(),
     getActiveAnnouncements(4),
     getVisibleGivingProjects(),
+    getRecentAlbums(),
   ]);
   const tickerItems = buildTicker({ services, events: tickerEvents, notices: tickerNotices });
 
@@ -83,6 +86,8 @@ export default async function Home() {
           <p className="text-soft">Nenhum aviso no ar por enquanto.</p>
         )}
       </section>
+
+      <RecentAlbums albums={albums} />
 
       {settings.spotify ? (
         <section id="podcast" className="scroll-mt-6 pt-12 md:pt-28">

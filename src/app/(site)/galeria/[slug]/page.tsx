@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ExternalLink } from "lucide-react";
 import { getAlbumBySlug } from "@/lib/queries/albums";
+import { formatAlbumDate } from "@/lib/format";
 import { driveEmbedUrl, listDriveFolderImages } from "@/lib/google-drive";
 import { DriveGallery } from "@/components/site/DriveGallery";
 
@@ -30,9 +31,7 @@ export default async function AlbumPage({ params }: { params: Promise<{ slug: st
         <h1 className="h-section">{album.title}</h1>
         {album.takenOn ? (
           <p className="text-soft">
-            {new Intl.DateTimeFormat("pt-BR", { dateStyle: "long", timeZone: "America/Sao_Paulo" }).format(
-              album.takenOn
-            )}
+            {formatAlbumDate(album.takenOn)}
           </p>
         ) : null}
         <a

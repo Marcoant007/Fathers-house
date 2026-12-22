@@ -118,8 +118,9 @@ export function aboutHasPreviewContent(config: AboutAppearance): boolean {
   if (config.model === "institutional" || config.image || config.introduction || config.title !== "Uma família construída sobre a Rocha.") return true;
   return config.sections.some((section) => {
     if (!section.visible) return false;
+    if (section.kind === "leadership" && (section.people.length > 0 || !!section.video)) return true;
     if (config.model === "journey") return section.kind === "timeline" && section.events.length > 0;
-    if (config.model === "leadership") return section.kind === "leadership" && (section.people.length > 0 || !!section.video);
+    if (config.model === "leadership") return false;
     if (config.model === "family") return section.kind === "gallery" && section.images.some((i) => i.src) || (section.kind === "mission" || section.kind === "values") && !!section.text;
     return "image" in section && !!section.image;
   });

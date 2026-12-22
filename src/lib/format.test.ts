@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  formatAlbumDate,
   formatDateBadge,
   formatEventMoment,
   formatEventRange,
@@ -8,6 +9,10 @@ import {
   formatServiceTime,
   getNextService,
 } from "./format";
+
+it("preserva o dia do álbum cadastrado sem horário", () => {
+  expect(formatAlbumDate(new Date("2026-12-13"))).toBe("13 de dezembro de 2026");
+});
 
 describe("event date formatting", () => {
   it("formats an event on one day in Sao Paulo time", () => {

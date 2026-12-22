@@ -1,6 +1,11 @@
 // src/lib/format.ts — datas exibidas no fuso America/Sao_Paulo (banco fica em UTC/timestamptz)
 const TIME_ZONE = "America/Sao_Paulo";
 
+/** takenOn é um DATE, sem hora. O Prisma representa o dia à meia-noite UTC. */
+export function formatAlbumDate(date: Date) {
+  return new Intl.DateTimeFormat("pt-BR", { dateStyle: "long", timeZone: "UTC" }).format(date);
+}
+
 const MONTH_ABBR = [
   "JAN", "FEV", "MAR", "ABR", "MAI", "JUN",
   "JUL", "AGO", "SET", "OUT", "NOV", "DEZ",

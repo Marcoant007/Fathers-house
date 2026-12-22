@@ -34,6 +34,8 @@ describe("exemplos da prévia de Aparência", () => {
     expect(homeHasPreviewContent(home)).toBe(true);
     const about = defaultAboutAppearance();
     expect(aboutHasPreviewContent(about)).toBe(true);
+    expect(aboutHasPreviewContent({ ...about, model: "family" })).toBe(true);
+    about.sections = about.sections.filter((section) => section.kind !== "gallery" && section.kind !== "leadership" && section.kind !== "timeline");
     for (const { key } of ABOUT_MODELS.filter((model) => model.key !== "institutional")) expect(aboutHasPreviewContent({ ...about, model: key })).toBe(false);
     about.model = "editorial"; about.title = "Título da equipe";
     expect(aboutHasPreviewContent(about)).toBe(true);
