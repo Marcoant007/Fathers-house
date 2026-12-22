@@ -135,7 +135,7 @@ function Trend({ data, metric }: { data: AnalyticsData; metric: Metric }) {
   );
 }
 
-const palette = ["var(--accent)", "#7964df", "#119988", "#e86846", "#3a80c7", "#a04981", "#637336", "#ac5b2b", "#395057", "#8c8592"];
+const palette = ["var(--accent)", "#7964df", "#119988", "#e86846", "#3a80c7", "#a04981", "#637336", "#ac5b2b", "#395057", "#8c8592", "#bc3854"];
 
 function Clicks({ rows, total }: { rows: Ranking; total: number }) {
   const [selected, setSelected] = useState<number | null>(null);

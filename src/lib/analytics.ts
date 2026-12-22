@@ -1,4 +1,4 @@
-import { GOOGLE_ANALYTICS_ID } from "@/lib/site-config";
+import { DEVELOPER_CREDIT, GOOGLE_ANALYTICS_ID } from "@/lib/site-config";
 
 type AnalyticsWindow = Window & {
   dataLayer?: unknown[];
@@ -6,6 +6,7 @@ type AnalyticsWindow = Window & {
   familiaAnalyticsInitialized?: boolean;
 };
 
+const PORTFOLIO_ORIGIN = new URL(DEVELOPER_CREDIT.url).origin;
 const PUBLIC_PATH = /^\/(?:$|quem-somos\/?$|ministerios\/?$|agenda(?:\/|$)|avisos\/?$|galeria(?:\/|$)|contribua\/?$|visite-nos\/?$)/;
 
 export function isAnalyticsPage(pathname: string): boolean {
@@ -40,7 +41,8 @@ export function classifyAnalyticsLink(href: string, origin: string): { name: str
     return { name, parameters: { destination_path: url.pathname } };
   }
   const host = url.hostname;
-  const name = /(^|\.)(wa\.me|whatsapp\.com)$/.test(host) ? "whatsapp_click"
+  const name = url.origin === PORTFOLIO_ORIGIN ? "portfolio_click"
+    : /(^|\.)(wa\.me|whatsapp\.com)$/.test(host) ? "whatsapp_click"
     : /(^|\.)(google\.[a-z.]+|maps\.app\.goo\.gl)$/.test(host) && /maps/i.test(url.href) ? "map_click"
     : /(^|\.)(instagram\.com|youtube\.com|youtu\.be|spotify\.com)$/.test(host) ? "social_click"
     : "outbound_click";

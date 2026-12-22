@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { classifyAnalyticsLink, isAnalyticsPage, trackEvent } from "./analytics";
-import { GOOGLE_ANALYTICS_ID } from "./site-config";
+import { DEVELOPER_CREDIT, GOOGLE_ANALYTICS_ID } from "./site-config";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -19,6 +19,13 @@ describe("páginas acompanhadas", () => {
 
 describe("cliques", () => {
   const origin = "https://igreja.example";
+  it("separa o portfólio do rodapé dos demais sites externos", () => {
+    const portfolio = new URL(DEVELOPER_CREDIT.url);
+    expect(classifyAnalyticsLink(DEVELOPER_CREDIT.url, origin)).toEqual({
+      name: "portfolio_click", parameters: { destination_domain: portfolio.hostname },
+    });
+    expect(classifyAnalyticsLink(`https://${portfolio.hostname}.example/`, origin)?.name).toBe("outbound_click");
+  });
   it("reconhece contatos sem enviar telefone, e-mail ou mensagem", () => {
     expect(classifyAnalyticsLink("https://wa.me/552799135203?text=Ana%20Silva", origin)).toEqual({
       name: "whatsapp_click", parameters: { destination_domain: "wa.me" },

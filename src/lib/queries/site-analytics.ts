@@ -19,6 +19,7 @@ const clicks = new Map([
   ["phone_click", "Telefone"],
   ["email_click", "E-mail"],
   ["navigation_click", "Navegação interna"],
+  ["portfolio_click", "Portfólio"],
   ["outbound_click", "Outros sites"],
   ["button_click", "Botões"],
 ]);

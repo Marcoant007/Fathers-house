@@ -94,6 +94,21 @@ describe("Visitas ao site na visão geral", () => {
     expect(states.dimensionFilter.filter).toMatchObject({ fieldName: "countryId", stringFilter: { value: "BR" } });
   });
 
+  it("mostra o portfólio separado de outros sites sem duplicar cliques automáticos", async () => {
+    vi.stubEnv("GA4_PROPERTY_ID", "888");
+    request.mockResolvedValueOnce({ data: { reports: [
+      {}, {}, { rows: [event("portfolio_click", 3), event("outbound_click", 2), event("click", 5)] }, {}, {},
+    ] } });
+    expect(await getSiteAnalytics(actor("ADMIN"), 7)).toMatchObject({
+      status: "ready",
+      data: {
+        current: { clicks: 5 },
+        byClick: [{ label: "Portfólio", count: 3 }, { label: "Outros sites", count: 2 }],
+      },
+    });
+    expect(request.mock.calls[0][0].data.requests[2].dimensionFilter.filter.inListFilter.values).toContain("portfolio_click");
+  });
+
   it("mantém os totais mesmo se a consulta geográfica falhar", async () => {
     vi.stubEnv("GA4_PROPERTY_ID", "777");
     request.mockResolvedValueOnce({ data: { reports: [
